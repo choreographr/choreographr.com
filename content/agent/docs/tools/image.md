@@ -93,7 +93,10 @@ image is shown inline in the client, persisted durably in the
 `session_attachments` table, and can be read back with `read_image` — so the
 model sees its own output and can refine it. Both tools also report the model
 that produced the image and, when the provider returns one, the provider's
-revised prompt.
+revised prompt. Decoding on the way back in is **colour-managed** on the shared
+path — an embedded ICC profile is converted to sRGB, exactly as for a photo
+read with `read_image` — so an image a provider tags with Display P3 or AdobeRGB
+is displayed and re-fed to the model with the colours it actually has.
 
 > The credential never reaches the tool: provider resolution runs through the
 > daemon command loop, scoped to the requesting session, so cancelling the

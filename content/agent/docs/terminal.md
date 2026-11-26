@@ -21,12 +21,18 @@ streaming are O(1), so history stays smooth even on very long sessions.
   with the language tag, block quotes get a bar gutter and italic text, tables
   use rounded nushell-style frames, and ordered lists keep the **source
   numbers** from the document (right-aligned) instead of renumbering from one.
+  The blank row between two list items is decided per adjacent pair — separated
+  when either item renders to more than one row — so a long list streaming in
+  never flips between a spaced and a tight rhythm as it grows.
 - **Syntax highlighting** — code is highlighted with the
   `base16-eighties.dark` syntect theme.
 - **Images** — when the agent calls `display_image` (PNG, JPEG, or SVG) — or
   generates or edits one with `generate_image` / `edit_image` — the image
   appears **inline in the chat history** at half the viewport height. Click an
-  image to open it fullscreen; press `Esc` to dismiss.
+  image to open it fullscreen; press `Esc` to dismiss. Decoding is
+  **colour-managed**: an embedded ICC profile is converted to sRGB on the shared
+  decode path, so a Display-P3 or AdobeRGB photo shows the colours it actually
+  has.
 - **Status bar** — the attached session's account slug, model, reasoning effort,
   live token estimates, and the **phase** the request is in: `sending` (request
   dispatched) → `waiting` (the provider accepted it, awaiting the first token)
@@ -35,8 +41,10 @@ streaming are O(1), so history stays smooth even on very long sessions.
   stays in the input bar).
 - **Tool results** — streaming execution descriptions and collapsible
   per-result bodies; bulky, machine-oriented results (`list_sessions`, the
-  shell/exec family, `grep`, `retrieve_webpage`, `spawn_subsession`) start
-  **collapsed** (one click from the full body), while errors stay expanded.
+  shell/exec family, `grep`, `retrieve_webpage`, `spawn_subsession`) and every
+  **MCP tool result** (`mcp__<slug>__<tool>`, whatever server or tool produced
+  it) start **collapsed** (one click from the full body), while errors stay
+  expanded.
 - **Selection & copy** — drag with the mouse to select text in the history pane
   and copy it via OSC 52 (a cross-terminal clipboard escape). Selection follows
   the cursor while scrolling, stays anchored to the text mid-gesture, and is
@@ -65,23 +73,52 @@ The terminal protocol is auto-detected at startup and falls back gracefully:
 
 ## Terminal integration
 
-`choreo-tui` tells the terminal what it is doing, over escape sequences the
-emulator already understands:
+`choreo-tui` tells the terminal what it is doing through escape sequences the
+emulator already understands. Everything here is **output only** — the client
+never sends a query sequence, because crossterm would parse the reply as
+keystrokes and type it into your prompt.
 
-- **Window title** (OSC 2) — `choreo-tui` at startup, then
-  `choreo-tui — <session title>` once a session is attached. Emitted only on
+- **Window title** (OSC 2) — `Choreographr` at startup, then
+  `Choreographr - <session title>` once a session is attached. Emitted only on
   change, cleared on job-control suspend and at exit.
 - **Program status** (OSC 7501) — each session reports idle/working from its
   live status, plus a `done` / `error` outcome that survives the prompt which
   follows it, so a background agent that just finished keeps its record after
-  dropping back to idle. Every report is a per-session **child** record, so a
-  terminal that maps a progress bar onto the status *root* record cannot wipe a
-  real report.
+  dropping back to idle. A `working` record also carries `progress` (0–100) when
+  the client has an honest figure for it — a retrying request reports its attempt
+  count, while the context-window fill gauge stays on the **OSC 9;4** progress
+  bar. A live `/login` flow publishes its own `blocked` record with `kind=auth`,
+  titled with the account and carrying the streamed status line. Every report is
+  a per-session (or per-login) **child** record, so a terminal that maps OSC 9;4
+  onto the status *root* record cannot wipe a real report.
+- **Pointer shape** (OSC 22) — a pointing hand over the scrollbar column and the
+  clickable reasoning / tool-result headers, an I-beam over selectable history
+  text and the composer input, and the ordinary arrow everywhere else. Emitted
+  only when the shape changes, reset to the arrow on suspend and at exit, and
+  recomputed from the current layout.
+- **Atomic frames** (DECSET 2026) — every frame is written inside a
+  synchronized update, so the terminal presents it in one go instead of painting
+  a half-drawn screen. The markers are never probed, and the closing marker goes
+  out even when the frame errors.
+- **Job control** — `Ctrl-Z` suspends the client and `fg` resumes it. Each
+  caught signal has its own self-pipe in the event loop (the pipe a byte arrives
+  on names the signal, and repeated deliveries coalesce into one transition), so
+  suspend reliably hands the terminal back: window title, pointer shape and
+  mouse tracking are released, and resume re-asserts them and repaints the
+  re-entered screen.
+- **Clipboard** (OSC 52) — select-to-copy writes through the terminal, so the
+  clipboard written is the local one (it works over SSH and tmux) and a terminal
+  without OSC 52 silently ignores the sequence. Because OSC 52 cannot be
+  chunked, the plain write goes out only for a selection up to 128 KiB, and a
+  selection over 1 MiB is refused with a "too large to copy" status — a UI-loop
+  latency guard rather than a terminal limit. The richer Kitty clipboard
+  protocol (plain text plus an HTML flavor) is not used yet: it answers every
+  write with a `status=` reply the client cannot consume without it landing in
+  the prompt.
 
-Both fields are stripped of control characters and bidirectional-formatting
-overrides and capped to the protocol's limits, so an LLM-derived session title
-cannot spoof or reorder them. Selection copy uses **OSC 52**, which is why it
-works over SSH and tmux and is a silent no-op in terminals that lack it.
+The OSC 2 title and the OSC 7501 `title` / `msg` fields are stripped of control
+characters and bidirectional-formatting overrides and capped to the protocol's
+limits, so an LLM-derived session title cannot spoof or reorder them.
 
 ## Input & keybindings
 

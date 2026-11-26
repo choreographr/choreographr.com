@@ -18,6 +18,13 @@ names must be lowercase alphanumeric with hyphens or underscores
 (`[a-z0-9_-]`). Each session may have its own account, set via
 `/account <name>`; there is no global default account.
 
+Switching a session's account also **resets its model**. The daemon clears the
+model-dependent session metadata when the account identity changes and the TUI
+holds you in a mandatory model-selection flow until the new model is confirmed,
+so a session never keeps running on a model the new account may not offer — and
+the model list is fetched only once the new account is the active one, instead
+of for the account being replaced.
+
 ```toml
 [[account]]
 name = "main"
@@ -152,12 +159,14 @@ Provider scalar keys (`[provider.<slug>]`), all optional:
 | `prompt_cache_long` | integer | Prompt-cache TTL of the extended tier, in seconds |
 | `request_compression` | string | `"gzip"`, `"zstd"`, or `"identity"` (default) — compress request bodies for endpoints that decode them. Opt-in: the server must decompress, so leave it off unless support is known. A provider that rejects the encoding with `415` is downgraded to identity for the process |
 | `cache_affinity` | string | `"off"` (default), `"prompt-cache-key"`, or `"openrouter-session"` — which per-session cache-affinity field this provider accepts. The daemon fills it with the turn's **real session id**, never a constant |
+| `responses_stateless` | boolean | `true` when this provider's Responses endpoint is the *stateless* dialect (the ChatGPT/Codex backend): the system prompt rides the top-level `instructions` field instead of a `system` input item, `store` is off, nothing chains via `previous_response_id`, and the full history is sent on every request. A property of the **backend**, not of a model id — pair it with a reasoning passback of `all_turns` on every model. Default `false` (the standard chaining shape) |
 
 Per-model keys (`[provider.<slug>.models."<model-id>"]`), all optional:
 
 | Key | Type | Meaning |
 |---|---|---|
 | `context_window` | integer | Context window in tokens (`0` = unknown) |
+| `canonical_model_id` | string | The models.dev identity this offering is a resale of, as `provider/model` (e.g. `openai/gpt-5.6-luna`). Used **only** to borrow portable facts — the context window and output ceiling — that the offering does not record itself; an exact value on the offering always wins. Followed at most one hop, never inferred from a similar model string, and never consulted for anything a route decides (protocol, endpoint, auth, reasoning, modality), which stays exact-match on `model` |
 | `max_output_tokens` | integer | Output-token ceiling (`0` = unknown) |
 | `reasoning_supported` | boolean | Whether the model does reasoning |
 | `reasoning_levels` | array of strings | Reasoning-effort slugs (e.g. `["off", "low", "high"]`) |
@@ -232,11 +241,33 @@ overridden per-account:
 | `context_window` | Default context window for all models |
 | `meter` | Billing meter for prompt-cache warming: `payg`, `tokens`, `requests`, `flat`, or `unknown` |
 | `cache_warming` | Per-account override of the global `[cache_warming]` mode |
-| `prompt_cache_affinity` | Force the per-session cache-affinity body field on or off for this account (omitted = follow the provider catalog's capability) |
+| `prompt_cache_affinity` | Force the per-session cache-affinity body field on or off for this account (omitted = follow the provider catalog's capability). A **stateless Responses** provider (the ChatGPT/Codex dialect) is outside the verified prompt-cache surface and never receives the field, whatever this says |
 
 The Responses API is fully supported — including tool use, streaming, reasoning
 effort slugs, multi-turn chaining via `previous_response_id`, and
 **programmatic tool calling** (gpt-5.6+ models).
+
+### The ChatGPT/Codex backend
+
+The `chatgpt` provider (a ChatGPT subscription signed in with `/login`) speaks a
+**stateless** Responses dialect that is not the standard API: it rejects a
+`system`-role input item, keeps no server-side transcript, and honours no
+`previous_response_id`. The request shape follows from that one catalog fact
+(`responses_stateless`): the system prompt is hoisted into `instructions`,
+every request sends `store: false` with the full conversation rebuilt, and
+nothing chains. The hosted `programmatic_tool_calling` tool is withheld (that
+backend rejects unknown hosted tools) as is the prompt-cache affinity field.
+
+Reasoning still carries across turns. Because nothing chains, the request asks
+for `include: ["reasoning.encrypted_content"]` and every captured reasoning item
+— encrypted payload included — is replayed verbatim into `input` ahead of the
+assistant message it belongs to, which is what the bundled `all_turns` passback
+pin on those models selects.
+
+The curated model list is the **gpt-5.6** family (`gpt-5.6-sol`,
+`gpt-5.6-terra`, `gpt-5.6-luna`, defaulting to `gpt-5.6-luna`): a ChatGPT
+account refuses older ids. Their context windows are not pinned in the overlay;
+they are borrowed from the OpenAI counterparts through `canonical_model_id`.
 
 ## Image generation and editing
 

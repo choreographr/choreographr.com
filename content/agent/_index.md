@@ -1,6 +1,6 @@
 +++
 title = "Agent"
-description = "Choreographr is an all-purpose, extensible AI agent written in Rust. One server, a client for every surface, a sandboxed RISC-V VM, and built-in access to the Content network."
+description = "Choreographr is an all-purpose, extensible AI agent written in Rust — and a strong coding agent. One server, a client for every surface, a sandboxed RISC-V VM, and built-in access to the Content network."
 template = "agent.html"
 +++
 
@@ -12,8 +12,15 @@ Rust. It has a client/server architecture: one server owns your sessions, and
 clients — terminal and desktop — connect, disconnect and reconnect freely. It
 runs locally or in the cloud.
 
+Code is one of the things it does well, with no separate coding mode: the file,
+shell and Git tools are active from the first prompt. It is equally at home on
+anything that is not code — images, vision, the web, and sandboxed execution.
+
 Core capabilities:
 
+- Coding: file, shell and Git tools are active by default. Edits are literal
+find-and-replace against lines the agent has read; Git operations are native
+and need no shell.
 - Server + multi-client: sessions live in the server; any number of clients
   attach to the same session and survive daemon restarts.
 - Sandboxed RISC-V VM: LLM-generated code is compiled to RISC-V and executed
@@ -52,7 +59,10 @@ Other capabilities:
 - Prompt-cache affinity and warming: each request carries the session's real id
   in its provider's cache-affinity field, so a session's turns route to a warm
   prefix cache; optional cache warming keeps it warm through long tool runs.
-- Vision input: `read_image` feeds an image to a vision-capable model.
+- Vision input: `read_image` feeds an image to a vision-capable model. Decoding is
+  colour-managed — an embedded ICC profile (Display P3, AdobeRGB, ProPhoto, CMYK)
+  is converted to sRGB, and EXIF orientation is baked in — on the same shared
+  decode path the client's display uses.
 - Blockchain reads: the `blockchain` group's read-only EVM and Substrate/Polkadot
   tools (balances, blocks, storage, contract calls, ENS).
 - Web browsing: `retrieve_webpage` renders URLs (HTML, text, screenshot, PDF)

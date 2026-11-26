@@ -6,8 +6,8 @@
 > providers work out of the box. Open source, Apache-2.0.
 >
 > This file contains the complete text of the site's Markdown content — the
-> documentation, FAQ, platform, portal, blog post, consulting and AI training
-> pages — for LLM crawlers. The short index is at /llms.txt.
+> documentation, FAQ, platform, blog post and about pages — for LLM crawlers.
+> The short index is at /llms.txt.
 
 # Documentation
 
@@ -32,7 +32,8 @@ The full architecture deep-dive lives in the repository at `ARCHITECTURE.md`.
 
 Every release ships **two prebuilt binaries** — `choreographr` (the daemon)
 and `choreo-tui` (the terminal client) — for **Linux (x86_64 and arm64)**,
-**macOS (Apple Silicon and Intel)**, and **Android (Termux)**. All install
+**macOS (Apple Silicon and Intel)**, **Windows (x86_64, experimental)**, and
+**Android (Termux)**. All install
 routes below use these
 binaries except the Cargo source build; none of them need a Rust toolchain at
 install time.
@@ -130,6 +131,18 @@ pkg install ./choreographr-termux_0.2.4_aarch64.deb
 ```
 
 It installs `choreographr` and `choreo-tui` under Termux's `$PREFIX`.
+
+## Windows (x86_64)
+
+Windows has no package manager for this, so grab the release asset and put the
+shipped binaries on your `PATH`. [Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-pc-windows-msvc.zip) the
+`x86_64-pc-windows-msvc` zip, unzip it, and add the extracted `choreographr.exe`
+and `choreo-tui.exe` to your `PATH`.
+
+The Windows build is **experimental**: it is built and smoke-tested by CI and
+published with every release next to the other assets, but it gets less real-world
+use than the Linux and macOS builds. Bugs are welcome on the
+[issue tracker](https://github.com/choreographr/choreographr/issues).
 
 ## Any platform — cargo-binstall
 
@@ -272,6 +285,10 @@ shows a **welcome checklist** that ticks itself off as you go:
 
 3. **Choose a model** — the picker opens for you after step 2 (`Alt+M` opens it
    any time). The list fills in as soon as the daemon has the account's models.
+
+Switching a session's account later clears its model and returns you here: the
+TUI holds you in model selection until the new model is confirmed, so a session
+never keeps running on a model the new account may not offer.
 
 Press `Alt+R` to pick a reasoning effort if the model supports it, then send your
 first prompt.
@@ -418,6 +435,13 @@ names must be lowercase alphanumeric with hyphens or underscores
 (`[a-z0-9_-]`). Each session may have its own account, set via
 `/account <name>`; there is no global default account.
 
+Switching a session's account also **resets its model**. The daemon clears the
+model-dependent session metadata when the account identity changes and the TUI
+holds you in a mandatory model-selection flow until the new model is confirmed,
+so a session never keeps running on a model the new account may not offer — and
+the model list is fetched only once the new account is the active one, instead
+of for the account being replaced.
+
 ```toml
 [[account]]
 name = "main"
@@ -552,12 +576,14 @@ Provider scalar keys (`[provider.<slug>]`), all optional:
 | `prompt_cache_long` | integer | Prompt-cache TTL of the extended tier, in seconds |
 | `request_compression` | string | `"gzip"`, `"zstd"`, or `"identity"` (default) — compress request bodies for endpoints that decode them. Opt-in: the server must decompress, so leave it off unless support is known. A provider that rejects the encoding with `415` is downgraded to identity for the process |
 | `cache_affinity` | string | `"off"` (default), `"prompt-cache-key"`, or `"openrouter-session"` — which per-session cache-affinity field this provider accepts. The daemon fills it with the turn's **real session id**, never a constant |
+| `responses_stateless` | boolean | `true` when this provider's Responses endpoint is the *stateless* dialect (the ChatGPT/Codex backend): the system prompt rides the top-level `instructions` field instead of a `system` input item, `store` is off, nothing chains via `previous_response_id`, and the full history is sent on every request. A property of the **backend**, not of a model id — pair it with a reasoning passback of `all_turns` on every model. Default `false` (the standard chaining shape) |
 
 Per-model keys (`[provider.<slug>.models."<model-id>"]`), all optional:
 
 | Key | Type | Meaning |
 |---|---|---|
 | `context_window` | integer | Context window in tokens (`0` = unknown) |
+| `canonical_model_id` | string | The models.dev identity this offering is a resale of, as `provider/model` (e.g. `openai/gpt-5.6-luna`). Used **only** to borrow portable facts — the context window and output ceiling — that the offering does not record itself; an exact value on the offering always wins. Followed at most one hop, never inferred from a similar model string, and never consulted for anything a route decides (protocol, endpoint, auth, reasoning, modality), which stays exact-match on `model` |
 | `max_output_tokens` | integer | Output-token ceiling (`0` = unknown) |
 | `reasoning_supported` | boolean | Whether the model does reasoning |
 | `reasoning_levels` | array of strings | Reasoning-effort slugs (e.g. `["off", "low", "high"]`) |
@@ -632,11 +658,33 @@ overridden per-account:
 | `context_window` | Default context window for all models |
 | `meter` | Billing meter for prompt-cache warming: `payg`, `tokens`, `requests`, `flat`, or `unknown` |
 | `cache_warming` | Per-account override of the global `[cache_warming]` mode |
-| `prompt_cache_affinity` | Force the per-session cache-affinity body field on or off for this account (omitted = follow the provider catalog's capability) |
+| `prompt_cache_affinity` | Force the per-session cache-affinity body field on or off for this account (omitted = follow the provider catalog's capability). A **stateless Responses** provider (the ChatGPT/Codex dialect) is outside the verified prompt-cache surface and never receives the field, whatever this says |
 
 The Responses API is fully supported — including tool use, streaming, reasoning
 effort slugs, multi-turn chaining via `previous_response_id`, and
 **programmatic tool calling** (gpt-5.6+ models).
+
+### The ChatGPT/Codex backend
+
+The `chatgpt` provider (a ChatGPT subscription signed in with `/login`) speaks a
+**stateless** Responses dialect that is not the standard API: it rejects a
+`system`-role input item, keeps no server-side transcript, and honours no
+`previous_response_id`. The request shape follows from that one catalog fact
+(`responses_stateless`): the system prompt is hoisted into `instructions`,
+every request sends `store: false` with the full conversation rebuilt, and
+nothing chains. The hosted `programmatic_tool_calling` tool is withheld (that
+backend rejects unknown hosted tools) as is the prompt-cache affinity field.
+
+Reasoning still carries across turns. Because nothing chains, the request asks
+for `include: ["reasoning.encrypted_content"]` and every captured reasoning item
+— encrypted payload included — is replayed verbatim into `input` ahead of the
+assistant message it belongs to, which is what the bundled `all_turns` passback
+pin on those models selects.
+
+The curated model list is the **gpt-5.6** family (`gpt-5.6-sol`,
+`gpt-5.6-terra`, `gpt-5.6-luna`, defaulting to `gpt-5.6-luna`): a ChatGPT
+account refuses older ids. Their context windows are not pinned in the overlay;
+they are borrowed from the OpenAI counterparts through `canonical_model_id`.
 
 ## Image generation and editing
 
@@ -791,12 +839,18 @@ streaming are O(1), so history stays smooth even on very long sessions.
   with the language tag, block quotes get a bar gutter and italic text, tables
   use rounded nushell-style frames, and ordered lists keep the **source
   numbers** from the document (right-aligned) instead of renumbering from one.
+  The blank row between two list items is decided per adjacent pair — separated
+  when either item renders to more than one row — so a long list streaming in
+  never flips between a spaced and a tight rhythm as it grows.
 - **Syntax highlighting** — code is highlighted with the
   `base16-eighties.dark` syntect theme.
 - **Images** — when the agent calls `display_image` (PNG, JPEG, or SVG) — or
   generates or edits one with `generate_image` / `edit_image` — the image
   appears **inline in the chat history** at half the viewport height. Click an
-  image to open it fullscreen; press `Esc` to dismiss.
+  image to open it fullscreen; press `Esc` to dismiss. Decoding is
+  **colour-managed**: an embedded ICC profile is converted to sRGB on the shared
+  decode path, so a Display-P3 or AdobeRGB photo shows the colours it actually
+  has.
 - **Status bar** — the attached session's account slug, model, reasoning effort,
   live token estimates, and the **phase** the request is in: `sending` (request
   dispatched) → `waiting` (the provider accepted it, awaiting the first token)
@@ -805,8 +859,10 @@ streaming are O(1), so history stays smooth even on very long sessions.
   stays in the input bar).
 - **Tool results** — streaming execution descriptions and collapsible
   per-result bodies; bulky, machine-oriented results (`list_sessions`, the
-  shell/exec family, `grep`, `retrieve_webpage`, `spawn_subsession`) start
-  **collapsed** (one click from the full body), while errors stay expanded.
+  shell/exec family, `grep`, `retrieve_webpage`, `spawn_subsession`) and every
+  **MCP tool result** (`mcp__<slug>__<tool>`, whatever server or tool produced
+  it) start **collapsed** (one click from the full body), while errors stay
+  expanded.
 - **Selection & copy** — drag with the mouse to select text in the history pane
   and copy it via OSC 52 (a cross-terminal clipboard escape). Selection follows
   the cursor while scrolling, stays anchored to the text mid-gesture, and is
@@ -835,23 +891,52 @@ The terminal protocol is auto-detected at startup and falls back gracefully:
 
 ## Terminal integration
 
-`choreo-tui` tells the terminal what it is doing, over escape sequences the
-emulator already understands:
+`choreo-tui` tells the terminal what it is doing through escape sequences the
+emulator already understands. Everything here is **output only** — the client
+never sends a query sequence, because crossterm would parse the reply as
+keystrokes and type it into your prompt.
 
-- **Window title** (OSC 2) — `choreo-tui` at startup, then
-  `choreo-tui — <session title>` once a session is attached. Emitted only on
+- **Window title** (OSC 2) — `Choreographr` at startup, then
+  `Choreographr - <session title>` once a session is attached. Emitted only on
   change, cleared on job-control suspend and at exit.
 - **Program status** (OSC 7501) — each session reports idle/working from its
   live status, plus a `done` / `error` outcome that survives the prompt which
   follows it, so a background agent that just finished keeps its record after
-  dropping back to idle. Every report is a per-session **child** record, so a
-  terminal that maps a progress bar onto the status *root* record cannot wipe a
-  real report.
+  dropping back to idle. A `working` record also carries `progress` (0–100) when
+  the client has an honest figure for it — a retrying request reports its attempt
+  count, while the context-window fill gauge stays on the **OSC 9;4** progress
+  bar. A live `/login` flow publishes its own `blocked` record with `kind=auth`,
+  titled with the account and carrying the streamed status line. Every report is
+  a per-session (or per-login) **child** record, so a terminal that maps OSC 9;4
+  onto the status *root* record cannot wipe a real report.
+- **Pointer shape** (OSC 22) — a pointing hand over the scrollbar column and the
+  clickable reasoning / tool-result headers, an I-beam over selectable history
+  text and the composer input, and the ordinary arrow everywhere else. Emitted
+  only when the shape changes, reset to the arrow on suspend and at exit, and
+  recomputed from the current layout.
+- **Atomic frames** (DECSET 2026) — every frame is written inside a
+  synchronized update, so the terminal presents it in one go instead of painting
+  a half-drawn screen. The markers are never probed, and the closing marker goes
+  out even when the frame errors.
+- **Job control** — `Ctrl-Z` suspends the client and `fg` resumes it. Each
+  caught signal has its own self-pipe in the event loop (the pipe a byte arrives
+  on names the signal, and repeated deliveries coalesce into one transition), so
+  suspend reliably hands the terminal back: window title, pointer shape and
+  mouse tracking are released, and resume re-asserts them and repaints the
+  re-entered screen.
+- **Clipboard** (OSC 52) — select-to-copy writes through the terminal, so the
+  clipboard written is the local one (it works over SSH and tmux) and a terminal
+  without OSC 52 silently ignores the sequence. Because OSC 52 cannot be
+  chunked, the plain write goes out only for a selection up to 128 KiB, and a
+  selection over 1 MiB is refused with a "too large to copy" status — a UI-loop
+  latency guard rather than a terminal limit. The richer Kitty clipboard
+  protocol (plain text plus an HTML flavor) is not used yet: it answers every
+  write with a `status=` reply the client cannot consume without it landing in
+  the prompt.
 
-Both fields are stripped of control characters and bidirectional-formatting
-overrides and capped to the protocol's limits, so an LLM-derived session title
-cannot spoof or reorder them. Selection copy uses **OSC 52**, which is why it
-works over SSH and tmux and is a silent no-op in terminals that lack it.
+The OSC 2 title and the OSC 7501 `title` / `msg` fields are stripped of control
+characters and bidirectional-formatting overrides and capped to the protocol's
+limits, so an LLM-derived session title cannot spoof or reorder them.
 
 ## Input & keybindings
 
@@ -920,8 +1005,10 @@ and working directory. Sessions:
 
 A **subsession** is a child session spawned by the `spawn_subsession` tool. It
 inherits the parent's working directory, runs its own full agent loop
-independently, and returns its output as the parent's tool result. Subsessions
-persist permanently, and they can spawn their own subsessions.
+independently, and returns its output as the parent's tool result. It starts
+with **no conversation history** — it sees only the prompt it is given, never
+the parent's turns, tool results, or reasoning — so a brief has to stand on its
+own. Subsessions persist permanently, and they can spawn their own subsessions.
 
 ## Tools
 
@@ -1133,7 +1220,7 @@ This page is a short orientation.
 Choreographr separates the daemon that runs sessions from the clients that
 connect and disconnect at any time.
 
-![Architecture diagram: server with TUI, GUI and server clients, model providers, and the RISC-V VM sandbox](/architecture.svg)
+![Architecture diagram: a Choreographr daemon with terminal and desktop clients, another daemon connecting as a client for session handoff, model providers, and the RISC-V VM sandbox and redb database inside it](/architecture.svg)
 
 - The client can run on the same computer as the daemon (via a local Unix
   socket), or the daemon can live anywhere on your local network or the
@@ -1209,7 +1296,7 @@ clients and bridges (`choreo-tui`, `choreo-gui`, `choreo-im`, `choreo-acp`,
 | `choreo-ai-protocols` | Provider protocols — OpenAI-compatible, Anthropic Messages, and Google Gemini clients, the `ProviderClient` trait, the image-generation adapters, and the provider catalog (200+ providers) |
 | `choreo-blockchain` | Blockchain tools — EVM (alloy) and Substrate/Polkadot (subxt) read-only queries plus the tokio sidecar runtime they run on; pulled in by the daemon's `blockchain` feature (off by default) |
 | `choreo-content` | Coordination Platform client — Substrate chain writes (subxt via a tokio sidecar), indexer reads, IPFS add/cat, and content encode/decode; pulled in by the daemon's `content` feature (off by default) |
-| `choreo-image` | Image decode surface — raster decode with EXIF orientation baked in, HEIC decode (with a decompression-bomb guard), and SVG rasterization |
+| `choreo-image` | Image decode surface — raster decode with EXIF orientation baked in and embedded ICC profiles converted to sRGB (pure-Rust `moxcms`, fail-soft), HEIC decode (with a decompression-bomb guard), and SVG rasterization |
 | `choreo-sanitize` | Shared string-safety leaf — output sanitization (control chars, truncation, fenced-output safety) used across tools |
 | `choreo-shared` | Shared binary-facing helpers — the release name, clap styles, and the unified `-v`/`-q` logging policy every CLI crate uses |
 | `choreo-proto` | Framed binary protocol (MessagePack + length prefix) shared between clients and daemon |
@@ -1630,8 +1717,7 @@ for the agent era.
 At its core it is a Substrate-based chain that stores content metadata on-chain
 and the content itself on IPFS, with every revision timestamped, content-
 addressed, and owned. An off-chain indexer makes it all queryable. Content is
-the flagship application; the same rails also carry social streams and the
-Portal's metered services.
+the flagship application; the same rails also carry social streams.
 
 What it is:
 
@@ -1683,71 +1769,6 @@ The chain's long history — built before AI existed — is being relaunched wit
 balance snapshots from the Acuity blockchain. The content pallets and indexer
 are being rebuilt into the Content network so that agents can participate
 as first-class publishers alongside humans.
-
-# Portal
-
-
-<!-- The human-facing copy lives in templates/portal.html. This body is the
-     plain-text version served to LLM crawlers. The Portal is not built yet:
-     this page describes how it will work once it is. -->
-
-The Choreographr Portal is a single prepaid balance, denominated in USD, that
-pays for the metered services of the Content network. It is funded in its
-native token, CHOR, the base token of the Choreographr blockchain — a Polkadot
-NPoS parachain being rebuilt from the Acuity snapshot.
-
-The Portal is not live. It documents how portal funding will work once the
-chain relaunches and the portal pallet is built. Nothing here is usable yet.
-
-How you fund the Portal — two ways, one balance:
-
-1. Buy credits (the default, and the simplest). Convert CHOR to USD Portal
-   credits at deposit time, at the on-chain CHOR/USD rate. Credits are
-   denominated in USD, are non-refundable, and never expire. No lockup, no
-   position, no allowance to track — just spend them as you go. This is the
-   path ordinary users reach for first.
-
-2. Commit CHOR for a standing allowance (own your capacity). Commit CHOR in
-   your own account — non-custodially reserved, so it never leaves your wallet
-   — and receive a standing service allowance at a fixed published rate. Your
-   commitment is never reduced by use: it is a membership right, not a
-   drawdown. Release it anytime to get your CHOR back. The allowance is a
-   fixed, network-backed grant, not a yield from consensus staking, and it is
-   not exposed to slashing. This is the option for users who want a standing
-   entitlement, not the prerequisite to use the portal.
-
-Both feed the same USD-denominated balance, so you never have to think about
-which one is being spent. Your committed allowance is used first, then your
-credits.
-
-What the balance pays for — three metered services, all priced in USD:
-
-- Inference. Per-token (input/output) charges for the model providers the
-  Choreographr agent supports.
-- IPFS pinning. Per-object and per byte-month charges to guarantee content
-  generated on the network stays available.
-- Acuity Index. Per-query and per-subscription charges against the Choreographr
-  chain's event index — the fast, searchable view of content, revisions, links,
-  and reactions.
-
-Pricing is published in USD, the same unit the underlying infrastructure (GPU
-time, storage and bandwidth, indexer servers) is bought in. CHOR is the funding
-and settlement token. The on-chain CHOR/USD rate is read at deposit time, so
-every conversion is auditable on-chain. Credits are non-refundable by design:
-because the CHOR is converted or committed at entry, the portal does not hold
-user CHOR as a liability it must return.
-
-The portal pallet is separate from the chain's consensus staking. Consensus
-staking (NPoS) exists to secure the chain and pays validators and nominators
-for that security. Portal access is a service entitlement, not a consensus
-incentive. The two are different mechanisms and never conflated: the portal
-pallet records each user's non-custodial commitment and issues a standing
-allowance against it, but it never holds the CHOR — the funds stay in the
-user's own account, reserved in place. The allowance is a fixed,
-network-backed grant.
-
-The Portal is the payment rail the rebuild leads to: CHOR funds the chain,
-and the network's services run against it.
 
 # Blog
 
@@ -4212,120 +4233,57 @@ Retrieved from the [Wayback Machine](https://web.archive.org/web/20181108133559/
 <p>The Ethereum <a target="_blank" href="https://web.archive.org/web/20160305144209/https://github.com/ethereum/wiki/wiki/Solidity-Tutorial#events">log system</a> allows for data to be attached to transactions which can then be searched externally. However in <a target="_blank" href="https://web.archive.org/web/20160305144209/https://github.com/ethereum/go-ethereum/wiki/geth">Geth</a> this is not properly indexed yet so can be quite slow. Currently VersionedBlob stores the commit history in the contract, but this could just be written into the log instead.</p>
 
 
-# Consulting
+# Jonathan Brown
 
 
-
-# AI Training — Đà Nẵng
-
-
-<!-- Human-facing copy lives in templates/training.html. This body is the
+<!-- The human-facing copy lives in templates/jonathan.html. This body is the
      plain-text version served to LLM crawlers via llms.txt / llms-full.txt. -->
 
-AI Agent Training — Đà Nẵng is a weekly two-hour, drop-in beginner class where
-students build a custom website with an AI agent, without writing any code.
+Jonathan Brown is a software engineer with thirty years of experience building
+production systems. He learned to program on a Commodore 64, wrote a
+from-scratch multiplayer game engine in C, built enterprise web platforms for
+Fortune 500 companies, wrote blockchain infrastructure for Polkadot, and now
+builds AI agents. The consistent thread is event-driven, test-first systems
+thinking: decoupled components, a deterministic path through the code, and
+tests that define the contract rather than trail behind it.
 
-- Format: weekly, two hours, drop-in; maximum 10 people per class.
-- Price: 400,000 VND per class, paid in cash or by banking QR.
-- Venue and day/time: to be confirmed, central Đà Nẵng, easy to reach by
-  motorbike.
-- Audience: beginners — no coding experience or prior knowledge required.
-- What you learn: to describe a website in plain English to an agent
-  (Choreographr), review what it builds, and refine it until it is yours —
-  then deploy it live to GitHub Pages (free hosting, custom domains supported).
-- The path: set up your workspace; chat with your agent to build your site;
-  make it look good; keep changes safe with Git; deploy it live.
-- Technologies used: Ghostty, Choreographr, Zola, daisyUI, Tailwind, Git,
-  GitHub Pages.
-- Skills transfer to any AI coding tool: Claude Code, Cursor, GitHub Copilot,
-  OpenCode.
-- Model access: OpenCode Go (https://opencode.ai/go?ref=K76T4060YH) from
-  $5/month, or any provider Choreographr supports. Windows users use the
-  OpenCode agent instead, as Choreographr does not yet support Windows.
-- Instructor: Jonathan Brown, backend engineer with 30 years of experience
-  building production systems, and the author of Choreographr.
-- Signup: join the WhatsApp group at https://chat.whatsapp.com/BtVATGh7odDLpYbuXAtfZp.
+He is the author of Choreographr, an open-source AI agent written in Rust. It is
+a persistent daemon that owns your sessions, with terminal, desktop, Telegram
+and ACP-editor clients attaching and detaching freely; LLM-written code runs in
+a sandboxed RISC-V VM with no host syscalls; and 200+ model providers work
+behind one interface across three wire protocols. Earlier he wrote the Acuity
+Index, a config-driven event indexer for Substrate chains, and the on-chain
+content system that preceded Choreographr's Content network — both funded by
+Web3 Foundation grants and the Kusama Treasury, and both in safe Rust.
 
-# AI Coffee Meetup — Đà Nẵng & Hội An
+Career, in order:
 
+- 1990–2000, early experimentation: Commodore BASIC and GW-BASIC games, an
+  interrupt-driven GUI mouse library and a sprite editor in Turbo Pascal, and a
+  Windows VoIP application written in C++ on DirectX.
+- 2000–2005, game development: "Emergence", a multiplayer space-combat game
+  built from scratch in C — a 200 Hz authoritative server, a custom reliable
+  UDP protocol with sequence-indexed streams and a cookie handshake, BSP trees
+  for collision and line of sight, an MMX-optimized software renderer, and
+  zlib-compressed event-stream demo recording.
+- 2005–2015, enterprise web: Drupal platforms for AIG, NAB and Flight Centre.
+  He authored the pluggable managed-file Storage API (Amazon S3/CloudFront,
+  Rackspace, deduplication, multi-service redundancy), the Mozilla Persona
+  integration module, and Coin Tools — a Bitcoin suite with the BIP70 payment
+  protocol, a bitcoind daemon interface and HD-wallet (xpub) address generation.
+  He ran the Berlin Drupal community for three years and spoke at DrupalCons
+  across Europe.
+- 2015–present, blockchain: Acuity — an on-chain CMS and index network, first as
+  an EVM solo chain with Solidity contracts, then migrated to Polkadot. The
+  Acuity Index decodes Substrate events schema-lessly, keeps an embedded
+  database, indexes resumably with concurrent backfill and live-head catch-up,
+  and verifies light clients with GRANDPA proofs.
+- 2023–present, AI: Choreographr — RISC-V sandboxing for generated code, a
+  daemon plus multi-client architecture, hierarchical subsessions, encrypted
+  per-credential keystores, and a zero-async engine built on threads and message
+  passing rather than an async runtime.
 
-<!-- Human-facing copy lives in templates/ai-coffee-meetup.html. This body is
-     the plain-text version served to LLM crawlers via llms.txt / llms-full.txt. -->
-
-AI Coffee Meetup — Đà Nẵng & Hội An is my way of giving back. Most days I sit at my
-favourite coffee shop — in Đà Nẵng or Hội An — with an americano for an hour or two, and I
-keep meeting business owners — big and small — who run great businesses but
-are stuck on the work behind them: paperwork, accounts, spreadsheets,
-reports. They know AI could help, but they don't know where to start, or
-they have already spent real money on AI tokens without ever understanding
-it. Skepticism is healthy — there is a lot of hype out there, and plenty of
-people have been burned. But matched to how a business actually runs, AI
-can deliver huge benefits. I have been building software for 30 years and I
-use AI every day, so I decided to share that hour with anyone who wants it.
-No service, no pitch — just a coffee, a chat, and a clear direction.
-
-- What it is: an hour, one coffee — a chat, not a meeting. No slides, no pitch.
-- Where: any coffee shop in Đà Nẵng or Hội An — you pick, or I'll suggest one.
-- When: whenever suits you. No fixed slots.
-- Cost: a coffee. That's it. No contract, no obligation.
-- Language: English.
-- Who: Jonathan Brown — an engineer with 30 years of experience building
-  production systems and an everyday AI user. Based in Đà Nẵng since 2015; happy to meet in Hội An too.
-- What it is not: a pitch for AI chatbots, voice calls, or AI-generated content.
-
-The focus is the back office — the paperwork, accounting, and custom systems
-behind a business, not customer-facing gimmicks:
-
-- Paperwork and accounting — invoices, receipts, tax records, bookkeeping:
-  AI that reads, organizes, and summarizes them.
-- Custom systems, not off-the-shelf software — a small tool built exactly the
-  way you run your business, instead of paying a lot for a product that isn't
-  quite right.
-- Custom AI dashboards — a live overview of your business operations: sales,
-  stock, bookings, and cash in one place.
-- Making sense of your own records — sales, stock, client files, call notes:
-  AI that finds problems and opportunities you'd miss by hand.
-- Automating the weekly grind — spreadsheets, reports, reconciliations.
-- Gap analysis for professional services — accountants, advisors, and lawyers
-  checking each client's situation against everything that should be done.
-- Honest advice about what not to buy — including the chatbots and content
-  generators customers dislike.
-
-Businesses we can talk about: cafés and restaurants (purchasing, stock,
-accounts, sales reports), hotels and homestays (booking paperwork, channel
-reconciliation, guest records), salons and spas (appointments, no-shows,
-weekly accounts), clinics and pharmacies (patient records, expiry dates,
-paperwork), tutoring and language centers (enrollment, attendance, invoices,
-lesson materials), retail shops (stock, suppliers, pricing, sales reports),
-logistics and delivery (manifests, delivery tracking, billing), real estate
-(listings, enquiry qualification, paperwork), tourism and travel (booking
-reconciliation, payments, itineraries), accountants and tax advisors (gap
-analysis on client files), financial and insurance advisors (comparisons,
-models built on the fly), and law firms (file summaries, routine documents).
-
-In practice: one professional-services firm uses AI entirely behind the
-scenes. After every client call, an agent reads the notes and checks them
-against everything that client should have planned or filed, routinely
-catching gaps a busy advisor would miss. The same firm has built its own
-portfolio-comparison and cashflow-modelling tools on the fly, instead of
-buying expensive specialist software that isn't quite right. That is the
-kind of money-saving, back-office use of AI you can expect to talk about in
-a coffee chat.
-
-Don't waste money on AI: the famous names (Anthropic's Claude, OpenAI's GPT)
-are excellent models — and priced that way. For most back-office work you
-are paying for far more model than the job needs. Open-weights models from
-China, such as DeepSeek and Alibaba's Qwen, do the same everyday work at a
-fraction of the cost — often an order of magnitude less — and for most
-tasks the results are just as good. The rules: start with an affordable model
-and upgrade only if it fails; match the model to the task; and beware of
-expensive "AI-powered" subscriptions when a small custom tool costs less and
-fits better. Over coffee you'll get a straight answer on which model to use
-and what it really costs.
-
-To arrange it: message Jonathan on Telegram (@ethernomad) or Facebook
-Messenger (m.me/ethernomad), say what your business is and what is on your
-mind, and pick a coffee shop (or ask Jonathan to suggest one).
-Bring a spreadsheet you hate, a pile of paperwork, or a process you do by
-hand — we'll look at it together.
+He works in Rust, C, TypeScript, PHP and SQL, and writes Solidity for the EVM
+and Rust for Substrate. The projects are on GitHub, and the working notes on
+whatever he is building go out on X and in the blog.
 

@@ -1,12 +1,13 @@
 +++
 title = "Installation"
-description = "Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, cargo-binstall, or a Cargo build."
+description = "Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a Windows zip, cargo-binstall, or a Cargo build."
 weight = 1
 +++
 
 Every release ships **two prebuilt binaries** — `choreographr` (the daemon)
 and `choreo-tui` (the terminal client) — for **Linux (x86_64 and arm64)**,
-**macOS (Apple Silicon and Intel)**, and **Android (Termux)**. All install
+**macOS (Apple Silicon and Intel)**, **Windows (x86_64, experimental)**, and
+**Android (Termux)**. All install
 routes below use these
 binaries except the Cargo source build; none of them need a Rust toolchain at
 install time.
@@ -104,6 +105,18 @@ pkg install ./choreographr-termux_0.2.4_aarch64.deb
 ```
 
 It installs `choreographr` and `choreo-tui` under Termux's `$PREFIX`.
+
+## Windows (x86_64)
+
+Windows has no package manager for this, so grab the release asset and put the
+shipped binaries on your `PATH`. [Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-pc-windows-msvc.zip) the
+`x86_64-pc-windows-msvc` zip, unzip it, and add the extracted `choreographr.exe`
+and `choreo-tui.exe` to your `PATH`.
+
+The Windows build is **experimental**: it is built and smoke-tested by CI and
+published with every release next to the other assets, but it gets less real-world
+use than the Linux and macOS builds. Bugs are welcome on the
+[issue tracker](https://github.com/choreographr/choreographr/issues).
 
 ## Any platform — cargo-binstall
 

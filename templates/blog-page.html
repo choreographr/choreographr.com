@@ -21,7 +21,17 @@
   "mainEntityOfPage": {{ page.permalink | json_encode() | safe }},
   "image": {{ get_url(path='og-image.png') | json_encode() | safe }},
   "author": [{ "@type": "Person", "name": {{ author_name | json_encode() | safe }} }],
-  "publisher": { "@type": "Organization", "name": "Choreographr", "url": "https://choreographr.com/" }
+  "publisher": {
+    "@type": "Organization",
+    "name": "Choreographr",
+    "url": "https://choreographr.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": {{ get_url(path='icon-512.png') | json_encode() | safe }},
+      "width": 512,
+      "height": 512
+    }
+  }
 }
 </script>
 {% endblock extra_head %}

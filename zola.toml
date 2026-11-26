@@ -33,7 +33,7 @@ insert_anchor_links = "right"
 github_alerts = true
 # External markdown links open in a new tab, like the navbar/footer ones.
 external_links_target_blank = true
-# Lazy-load the site's raster images (me.jpg on the consulting page).
+# Lazy-load the site's raster images (me.jpg on the about page).
 lazy_async_image = true
 
 [markdown.highlighting]
@@ -85,9 +85,7 @@ nav = [
   { name = "AI Agent", href = "/agent/" },
   { name = "Content Blockchain", href = "/content/" },
   { name = "CHOR", href = "/chor/" },
-  { name = "Portal", href = "/portal/" },
   { name = "Blog", href = "/blog/" },
-  { name = "Consulting", href = "/consulting/" },
   { name = "GitHub", href = "https://github.com/choreographr", external = true },
   { name = "Telegram", href = "https://t.me/choreographr", external = true },
 ]

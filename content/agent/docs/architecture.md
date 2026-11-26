@@ -12,7 +12,7 @@ This page is a short orientation.
 Choreographr separates the daemon that runs sessions from the clients that
 connect and disconnect at any time.
 
-![Architecture diagram: server with TUI, GUI and server clients, model providers, and the RISC-V VM sandbox](/architecture.svg)
+![Architecture diagram: a Choreographr daemon with terminal and desktop clients, another daemon connecting as a client for session handoff, model providers, and the RISC-V VM sandbox and redb database inside it](/architecture.svg)
 
 - The client can run on the same computer as the daemon (via a local Unix
   socket), or the daemon can live anywhere on your local network or the
@@ -88,7 +88,7 @@ clients and bridges (`choreo-tui`, `choreo-gui`, `choreo-im`, `choreo-acp`,
 | `choreo-ai-protocols` | Provider protocols — OpenAI-compatible, Anthropic Messages, and Google Gemini clients, the `ProviderClient` trait, the image-generation adapters, and the provider catalog (200+ providers) |
 | `choreo-blockchain` | Blockchain tools — EVM (alloy) and Substrate/Polkadot (subxt) read-only queries plus the tokio sidecar runtime they run on; pulled in by the daemon's `blockchain` feature (off by default) |
 | `choreo-content` | Coordination Platform client — Substrate chain writes (subxt via a tokio sidecar), indexer reads, IPFS add/cat, and content encode/decode; pulled in by the daemon's `content` feature (off by default) |
-| `choreo-image` | Image decode surface — raster decode with EXIF orientation baked in, HEIC decode (with a decompression-bomb guard), and SVG rasterization |
+| `choreo-image` | Image decode surface — raster decode with EXIF orientation baked in and embedded ICC profiles converted to sRGB (pure-Rust `moxcms`, fail-soft), HEIC decode (with a decompression-bomb guard), and SVG rasterization |
 | `choreo-sanitize` | Shared string-safety leaf — output sanitization (control chars, truncation, fenced-output safety) used across tools |
 | `choreo-shared` | Shared binary-facing helpers — the release name, clap styles, and the unified `-v`/`-q` logging policy every CLI crate uses |
 | `choreo-proto` | Framed binary protocol (MessagePack + length prefix) shared between clients and daemon |

@@ -28,9 +28,12 @@
   <meta property="og:url" content="{% if current_url %}{{ current_url | safe }}{% else %}{{ config.base_url | safe }}{% endif %}">
   {% block og_image_meta %}
   <meta property="og:image" content="{{ get_url(path='og-image.png') | safe }}">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  <meta name="twitter:image" content="{{ get_url(path='og-image.png') | safe }}">
+  <meta name="twitter:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
   {% endblock og_image_meta %}
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,7 +51,15 @@
   <link rel="preload" href="{{ get_url(path='fonts/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ get_url(path='fonts/jetbrains-mono.woff2') }}" as="font" type="font/woff2" crossorigin>
 
+  <!-- Icons. The SVG is primary; the PNGs cover browsers and platforms that
+       will not use an SVG favicon (older Safari, some Android shells) and the
+       iOS home screen, which would otherwise scale a page screenshot.
+       Regenerate the whole set with ./scripts/generate-icons.py -->
   <link rel="icon" type="image/svg+xml" href="{{ get_url(path='favicon.svg') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ get_url(path='icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ get_url(path='apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ get_url(path='manifest.json') }}">
+
   <link rel="stylesheet" href="{{ get_url(path='css/main.css', cachebust=true) }}">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been

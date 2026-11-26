@@ -28,9 +28,12 @@
   <meta property="og:url" content="https://choreographr.com/blog/grant2/">
   
   <meta property="og:image" content="https://choreographr.com/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  <meta name="twitter:image" content="https://choreographr.com/og-image.png">
+  <meta name="twitter:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
   
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,8 +51,16 @@
   <link rel="preload" href="https://choreographr.com/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="https://choreographr.com/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 
+  <!-- Icons. The SVG is primary; the PNGs cover browsers and platforms that
+       will not use an SVG favicon (older Safari, some Android shells) and the
+       iOS home screen, which would otherwise scale a page screenshot.
+       Regenerate the whole set with ./scripts/generate-icons.py -->
   <link rel="icon" type="image/svg+xml" href="https://choreographr.com/favicon.svg">
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=c8e54f75ecee9764056c">
+  <link rel="icon" type="image/png" sizes="192x192" href="https://choreographr.com/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
+  <link rel="manifest" href="https://choreographr.com/manifest.json">
+
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -81,7 +92,17 @@
   "mainEntityOfPage": "https://choreographr.com/blog/grant2/",
   "image": "https://choreographr.com/og-image.png",
   "author": [{ "@type": "Person", "name": "Jonathan Brown" }],
-  "publisher": { "@type": "Organization", "name": "Choreographr", "url": "https://choreographr.com/" }
+  "publisher": {
+    "@type": "Organization",
+    "name": "Choreographr",
+    "url": "https://choreographr.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://choreographr.com/icon-512.png",
+      "width": 512,
+      "height": 512
+    }
+  }
 }
 </script>
 
@@ -116,20 +137,8 @@
           </li>
           
           <li>
-            <a href="/portal/"  class="">
-              Portal
-            </a>
-          </li>
-          
-          <li>
             <a href="/blog/"  class="text-brand-500">
               Blog
-            </a>
-          </li>
-          
-          <li>
-            <a href="/consulting/"  class="">
-              Consulting
             </a>
           </li>
           
@@ -179,26 +188,10 @@
         </li>
         
         <li>
-          <a href="/portal/"
-             
-             class="text-night-200 hover:text-night-50">
-            Portal
-          </a>
-        </li>
-        
-        <li>
           <a href="/blog/"
              
              class="text-brand-500 font-semibold">
             Blog
-          </a>
-        </li>
-        
-        <li>
-          <a href="/consulting/"
-             
-             class="text-night-200 hover:text-night-50">
-            Consulting
           </a>
         </li>
         
@@ -437,8 +430,7 @@ The following deliverables have been completed:</p>
         <ul class="space-y-2 text-sm text-night-300">
           <li><a href="https://choreographr.com/agent/docs" class="hover:text-brand-400">Agent docs</a></li>
           <li><a href="https://choreographr.com/content" class="hover:text-brand-400">Content</a></li>
-          <li><a href="https://choreographr.com/portal" class="hover:text-brand-400">Portal</a></li>
-          <li><a href="https://choreographr.com/consulting" class="hover:text-brand-400">Consulting</a></li>
+          <li><a href="https://choreographr.com/jonathan" class="hover:text-brand-400">About</a></li>
           <li><a href="https://choreographr.com/search" class="hover:text-brand-400">Search</a></li>
         </ul>
       </div>

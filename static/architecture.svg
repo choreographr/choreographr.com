@@ -23,13 +23,13 @@
   <text x="32" y="138" class="label-sub">desktop GUI</text>
 
   <rect x="20" y="165" width="180" height="40" class="box"/>
-  <text x="32" y="183" class="label">choreo-daemon</text>
-  <text x="32" y="198" class="label-sub">handoff · Noise</text>
+  <text x="32" y="183" class="label">another daemon</text>
+  <text x="32" y="198" class="label-sub">handoff · planned · Noise</text>
 
   <!-- Daemon -->
   <rect x="290" y="90" width="220" height="130" class="box-accent"/>
-  <text x="310" y="120" class="label" fill="#dea584">choreographr</text>
-  <text x="310" y="138" class="label-sub">server · the core engine</text>
+  <text x="310" y="120" class="label" fill="#dea584">choreographr daemon</text>
+  <text x="310" y="138" class="label-sub">the server · core engine</text>
   <text x="310" y="160" class="label-sub">persistent sessions</text>
   <text x="310" y="176" class="label-sub">tool-call loop · undo/redo</text>
   <text x="310" y="192" class="label-sub">lock/unlock · credentials</text>
@@ -74,5 +74,5 @@
   <!-- Caption -->
   <text x="20" y="450" class="label-sub">Clients connect over a local Unix socket, or Noise encrypted TCP (IK / XX) from anywhere.</text>
   <text x="20" y="468" class="label-sub">Sessions are stored in the embedded redb database and survive server restarts.</text>
-  <text x="20" y="486" class="label-sub">Servers can hand off sessions to other servers over Noise encrypted TCP.</text>
+  <text x="20" y="486" class="label-sub">A daemon is itself a client of another daemon, handing off sessions over Noise TCP (planned).</text>
 </svg>

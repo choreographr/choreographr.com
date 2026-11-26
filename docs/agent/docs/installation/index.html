@@ -10,7 +10,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Installation — Choreographr</title>
-  <meta name="description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, cargo-binstall, or a Cargo build.">
+  <meta name="description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a Windows zip, cargo-binstall, or a Cargo build.">
   <meta name="theme-color" content="#06080b">
 
   
@@ -24,13 +24,16 @@
   <meta property="og:site_name" content="Choreographr">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Installation — Choreographr">
-  <meta property="og:description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, cargo-binstall, or a Cargo build.">
+  <meta property="og:description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a Windows zip, cargo-binstall, or a Cargo build.">
   <meta property="og:url" content="https://choreographr.com/agent/docs/installation/">
   
   <meta property="og:image" content="https://choreographr.com/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  <meta name="twitter:image" content="https://choreographr.com/og-image.png">
+  <meta name="twitter:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
   
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,8 +51,16 @@
   <link rel="preload" href="https://choreographr.com/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="https://choreographr.com/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 
+  <!-- Icons. The SVG is primary; the PNGs cover browsers and platforms that
+       will not use an SVG favicon (older Safari, some Android shells) and the
+       iOS home screen, which would otherwise scale a page screenshot.
+       Regenerate the whole set with ./scripts/generate-icons.py -->
   <link rel="icon" type="image/svg+xml" href="https://choreographr.com/favicon.svg">
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=c8e54f75ecee9764056c">
+  <link rel="icon" type="image/png" sizes="192x192" href="https://choreographr.com/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
+  <link rel="manifest" href="https://choreographr.com/manifest.json">
+
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -113,20 +124,8 @@
           </li>
           
           <li>
-            <a href="/portal/"  class="">
-              Portal
-            </a>
-          </li>
-          
-          <li>
             <a href="/blog/"  class="">
               Blog
-            </a>
-          </li>
-          
-          <li>
-            <a href="/consulting/"  class="">
-              Consulting
             </a>
           </li>
           
@@ -176,26 +175,10 @@
         </li>
         
         <li>
-          <a href="/portal/"
-             
-             class="text-night-200 hover:text-night-50">
-            Portal
-          </a>
-        </li>
-        
-        <li>
           <a href="/blog/"
              
              class="text-night-200 hover:text-night-50">
             Blog
-          </a>
-        </li>
-        
-        <li>
-          <a href="/consulting/"
-             
-             class="text-night-200 hover:text-night-50">
-            Consulting
           </a>
         </li>
         
@@ -486,7 +469,8 @@
       </div>
       <p>Every release ships <strong>two prebuilt binaries</strong> — <code>choreographr</code> (the daemon)
 and <code>choreo-tui</code> (the terminal client) — for <strong>Linux (x86_64 and arm64)</strong>,
-<strong>macOS (Apple Silicon and Intel)</strong>, and <strong>Android (Termux)</strong>. All install
+<strong>macOS (Apple Silicon and Intel)</strong>, <strong>Windows (x86_64, experimental)</strong>, and
+<strong>Android (Termux)</strong>. All install
 routes below use these
 binaries except the Cargo source build; none of them need a Rust toolchain at
 install time.</p>
@@ -569,6 +553,19 @@ any Linux distribution regardless of glibc version. <a rel="noopener external" t
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-termux_0.2.4_aarch64.deb</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">pkg</span><span style="color: #A6E3A1;"> install ./choreographr-termux_0.2.4_aarch64.deb</span></span></code></pre>
 <p>It installs <code>choreographr</code> and <code>choreo-tui</code> under Termux's <code>$PREFIX</code>.</p>
+<h2 id="windows-x86-64">Windows (x86_64)
+<a class="zola-anchor" href="#windows-x86-64" aria-label="Anchor link for: windows-x86-64">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Windows has no package manager for this, so grab the release asset and put the
+shipped binaries on your <code>PATH</code>. <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-pc-windows-msvc.zip">Download</a> the
+<code>x86_64-pc-windows-msvc</code> zip, unzip it, and add the extracted <code>choreographr.exe</code>
+and <code>choreo-tui.exe</code> to your <code>PATH</code>.</p>
+<p>The Windows build is <strong>experimental</strong>: it is built and smoke-tested by CI and
+published with every release next to the other assets, but it gets less real-world
+use than the Linux and macOS builds. Bugs are welcome on the
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/issues">issue tracker</a>.</p>
 <h2 id="any-platform-cargo-binstall">Any platform — cargo-binstall
 <a class="zola-anchor" href="#any-platform-cargo-binstall" aria-label="Anchor link for: any-platform-cargo-binstall">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -665,8 +662,7 @@ path. Install it via your package manager (e.g. <code>apt install chromium</code
         <ul class="space-y-2 text-sm text-night-300">
           <li><a href="https://choreographr.com/agent/docs" class="hover:text-brand-400">Agent docs</a></li>
           <li><a href="https://choreographr.com/content" class="hover:text-brand-400">Content</a></li>
-          <li><a href="https://choreographr.com/portal" class="hover:text-brand-400">Portal</a></li>
-          <li><a href="https://choreographr.com/consulting" class="hover:text-brand-400">Consulting</a></li>
+          <li><a href="https://choreographr.com/jonathan" class="hover:text-brand-400">About</a></li>
           <li><a href="https://choreographr.com/search" class="hover:text-brand-400">Search</a></li>
         </ul>
       </div>

@@ -28,18 +28,19 @@ OpenRouter. Native EVM and Substrate/Polkadot blockchain tools are built in.
 - Hierarchical subsessions with per-session undo/redo
 - Encrypted credential keystore (X25519 ECDH + HKDF + AES-256-GCM)
 - MCP client (Model Context Protocol), including remote servers behind OAuth
-- Image generation and editing (OpenAI Images, xAI, Google Gemini, z.ai, fal.ai)
+- Image generation and editing (OpenAI Images, xAI, Google Gemini, z.ai, fal.ai); decoding is colour-managed (embedded ICC profiles to sRGB) with EXIF orientation baked in
 - Native EVM + Polkadot/Substrate blockchain tools
 - Persistent session-scoped database (redb)
 - Written in Rust; Apache-2.0; runs locally or in the cloud
+- Prebuilt binaries for Linux (x86-64, arm64), macOS (Apple Silicon, Intel), Windows (x86-64, experimental) and Android Termux
 
 ## Important pages
 
 - [Home](https://choreographr.com/): overview, features, and comparison table
 - [Content](https://choreographr.com/content/): the decentralized publication layer — content-addressed, timestamped, rebuilt from Acuity
-- [Portal](https://choreographr.com/portal/): fund the network with CHOR — stake for a rolling service allowance, or convert CHOR to USD credits — for inference, IPFS pinning, and the Acuity Index
 - [Quick start](https://choreographr.com/agent/docs/quick-start/): first conversation in minutes
-- [Installation](https://choreographr.com/agent/docs/installation/): Homebrew, .deb/.rpm, tarball, Cargo
+- [Installation](https://choreographr.com/agent/docs/installation/): Homebrew, .deb/.rpm, tarball, Windows zip, Cargo
+- [Jonathan Brown](https://choreographr.com/jonathan/): the author — thirty years of production systems across games, enterprise web, blockchain and AI agents
 - [Documentation](https://choreographr.com/agent/docs/): full agent documentation index
 - [FAQ](https://choreographr.com/agent/docs/faq/): frequently asked questions
 - [Tools reference](https://choreographr.com/agent/docs/tools/): every built-in tool and tool group
@@ -47,14 +48,11 @@ OpenRouter. Native EVM and Substrate/Polkadot blockchain tools are built in.
 - [Why Rust](https://choreographr.com/agent/docs/why-rust/): design rationale
 - [Architecture](https://choreographr.com/agent/docs/architecture/): threading model and topology
 - [Blog](https://choreographr.com/blog/): news and release notes
-- [Consulting](https://choreographr.com/consulting/): about the author
-- [AI Training — Đà Nẵng](https://choreographr.com/ai-training/): weekly beginner classes — build a custom website with an AI agent, no coding at all
-- [AI Coffee Meetup — Đà Nẵng & Hội An](https://choreographr.com/ai-coffee-meetup/): an hour over coffee in Đà Nẵng or Hội An — free, no pitch, practical ideas for using AI in your business
 
 ## Full text
 
-The complete text of the site (docs, FAQ, content, portal, blog, consulting
-and AI training pages) is available as Markdown at
+The complete text of the site (docs, FAQ, content, blog and about pages) is
+available as Markdown at
 [/llms-full.txt](https://choreographr.com/llms-full.txt).
 
 ## Notes

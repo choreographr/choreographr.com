@@ -15,8 +15,7 @@ for the agent era.
 At its core it is a Substrate-based chain that stores content metadata on-chain
 and the content itself on IPFS, with every revision timestamped, content-
 addressed, and owned. An off-chain indexer makes it all queryable. Content is
-the flagship application; the same rails also carry social streams and the
-Portal's metered services.
+the flagship application; the same rails also carry social streams.
 
 What it is:
 

@@ -60,6 +60,10 @@ shows a **welcome checklist** that ticks itself off as you go:
 3. **Choose a model** — the picker opens for you after step 2 (`Alt+M` opens it
    any time). The list fills in as soon as the daemon has the account's models.
 
+Switching a session's account later clears its model and returns you here: the
+TUI holds you in model selection until the new model is confirmed, so a session
+never keeps running on a model the new account may not offer.
+
 Press `Alt+R` to pick a reasoning effort if the model supports it, then send your
 first prompt.
 

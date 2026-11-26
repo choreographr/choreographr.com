@@ -28,9 +28,12 @@
   <meta property="og:url" content="https://choreographr.com/agent/docs/tools/core/">
   
   <meta property="og:image" content="https://choreographr.com/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  <meta name="twitter:image" content="https://choreographr.com/og-image.png">
+  <meta name="twitter:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
   
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,8 +51,16 @@
   <link rel="preload" href="https://choreographr.com/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="https://choreographr.com/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 
+  <!-- Icons. The SVG is primary; the PNGs cover browsers and platforms that
+       will not use an SVG favicon (older Safari, some Android shells) and the
+       iOS home screen, which would otherwise scale a page screenshot.
+       Regenerate the whole set with ./scripts/generate-icons.py -->
   <link rel="icon" type="image/svg+xml" href="https://choreographr.com/favicon.svg">
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=c8e54f75ecee9764056c">
+  <link rel="icon" type="image/png" sizes="192x192" href="https://choreographr.com/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
+  <link rel="manifest" href="https://choreographr.com/manifest.json">
+
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -113,20 +124,8 @@
           </li>
           
           <li>
-            <a href="/portal/"  class="">
-              Portal
-            </a>
-          </li>
-          
-          <li>
             <a href="/blog/"  class="">
               Blog
-            </a>
-          </li>
-          
-          <li>
-            <a href="/consulting/"  class="">
-              Consulting
             </a>
           </li>
           
@@ -176,26 +175,10 @@
         </li>
         
         <li>
-          <a href="/portal/"
-             
-             class="text-night-200 hover:text-night-50">
-            Portal
-          </a>
-        </li>
-        
-        <li>
           <a href="/blog/"
              
              class="text-night-200 hover:text-night-50">
             Blog
-          </a>
-        </li>
-        
-        <li>
-          <a href="/consulting/"
-             
-             class="text-night-200 hover:text-night-50">
-            Consulting
           </a>
         </li>
         
@@ -654,8 +637,12 @@ counterpart to <code>display_image</code> (which renders an image <em>out</em> t
 (path, dimensions, MIME type, byte size) the model can reason about, and hands
 the normalized bytes to the request builder so the vision model sees the image.
 Accepted formats mirror the display surface — PNG, JPEG, WebP, SVG
-(rasterized to PNG), HEIC, and more — with EXIF orientation baked in. The
-image is carried as a reference (path + metadata) rather than bytes in the
+(rasterized to PNG), HEIC, and more — with EXIF orientation baked in. Colour is
+managed on the same shared decode path: an embedded ICC profile (Display P3,
+AdobeRGB, ProPhoto, or a CMYK press profile) is converted to sRGB, so the model
+sees the image's actual colours instead of its numbers reinterpreted as sRGB,
+and a profile that will not parse is assumed sRGB rather than failing the read.
+The image is carried as a reference (path + metadata) rather than bytes in the
 conversation, and the normalized bytes are persisted durably in the
 <code>session_attachments</code> table so they survive restarts.</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="json"><span class="giallo-l"><span style="color: #9399B2;">{ &quot;</span><span style="color: #89B4FA;">name</span><span style="color: #9399B2;">&quot;:</span><span style="color: #A6E3A1;"> &quot;read_image&quot;</span><span style="color: #9399B2;">, &quot;</span><span style="color: #89B4FA;">arguments</span><span style="color: #9399B2;">&quot;: { &quot;</span><span style="color: #89B4FA;">path</span><span style="color: #9399B2;">&quot;:</span><span style="color: #A6E3A1;"> &quot;report-figures/fig-1.jpg&quot;</span><span style="color: #9399B2;"> } }</span></span>
@@ -706,7 +693,11 @@ round-tripping through the LLM for every step.</p>
 <p><code>spawn_subsession</code> — spawns a child session that inherits the parent's
 working directory, runs its own full agent loop (with optional
 <code>categories</code> of tool groups), and returns its output as the tool result.
-Subsessions persist and can spawn their own subsessions.</p>
+Subsessions persist and can spawn their own subsessions. The child starts from
+scratch: it receives the <strong>prompt string and nothing else</strong> — not the parent's
+turns, tool results, or reasoning — plus its working directory and tool
+groups, so the brief has to stand on its own, and a child that delegates again
+owes its own subsession the same complete brief.</p>
 </li>
 <li>
 <p><code>load_skill</code> / <code>set_working_dir</code> / <code>set_session_title</code> / <code>list_sessions</code> /
@@ -740,8 +731,7 @@ subsequent file operations, shell commands, and context discovery
         <ul class="space-y-2 text-sm text-night-300">
           <li><a href="https://choreographr.com/agent/docs" class="hover:text-brand-400">Agent docs</a></li>
           <li><a href="https://choreographr.com/content" class="hover:text-brand-400">Content</a></li>
-          <li><a href="https://choreographr.com/portal" class="hover:text-brand-400">Portal</a></li>
-          <li><a href="https://choreographr.com/consulting" class="hover:text-brand-400">Consulting</a></li>
+          <li><a href="https://choreographr.com/jonathan" class="hover:text-brand-400">About</a></li>
           <li><a href="https://choreographr.com/search" class="hover:text-brand-400">Search</a></li>
         </ul>
       </div>

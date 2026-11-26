@@ -163,8 +163,12 @@ It normalizes the image (resize / MIME / re-encode), reports a text handle
 (path, dimensions, MIME type, byte size) the model can reason about, and hands
 the normalized bytes to the request builder so the vision model sees the image.
 Accepted formats mirror the display surface — PNG, JPEG, WebP, SVG
-(rasterized to PNG), HEIC, and more — with EXIF orientation baked in. The
-image is carried as a reference (path + metadata) rather than bytes in the
+(rasterized to PNG), HEIC, and more — with EXIF orientation baked in. Colour is
+managed on the same shared decode path: an embedded ICC profile (Display P3,
+AdobeRGB, ProPhoto, or a CMYK press profile) is converted to sRGB, so the model
+sees the image's actual colours instead of its numbers reinterpreted as sRGB,
+and a profile that will not parse is assumed sRGB rather than failing the read.
+The image is carried as a reference (path + metadata) rather than bytes in the
 conversation, and the normalized bytes are persisted durably in the
 `session_attachments` table so they survive restarts.
 
@@ -217,7 +221,11 @@ multi-column reading order from text-based PDFs. It wraps extracted text in an
 - `spawn_subsession` — spawns a child session that inherits the parent's
   working directory, runs its own full agent loop (with optional
   `categories` of tool groups), and returns its output as the tool result.
-  Subsessions persist and can spawn their own subsessions.
+  Subsessions persist and can spawn their own subsessions. The child starts from
+  scratch: it receives the **prompt string and nothing else** — not the parent's
+  turns, tool results, or reasoning — plus its working directory and tool
+  groups, so the brief has to stand on its own, and a child that delegates again
+  owes its own subsession the same complete brief.
 - `load_skill` / `set_working_dir` / `set_session_title` / `list_sessions` /
   `get_session` — session management. `set_working_dir` redirects all
   subsequent file operations, shell commands, and context discovery

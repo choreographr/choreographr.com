@@ -32,8 +32,10 @@ and working directory. Sessions:
 
 A **subsession** is a child session spawned by the `spawn_subsession` tool. It
 inherits the parent's working directory, runs its own full agent loop
-independently, and returns its output as the parent's tool result. Subsessions
-persist permanently, and they can spawn their own subsessions.
+independently, and returns its output as the parent's tool result. It starts
+with **no conversation history** — it sees only the prompt it is given, never
+the parent's turns, tool results, or reasoning — so a brief has to stand on its
+own. Subsessions persist permanently, and they can spawn their own subsessions.
 
 ## Tools
 

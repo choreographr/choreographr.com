@@ -1,9 +1,39 @@
 {% extends "base.html" %}
 
-{% block title %}Consulting — {{ config.title }}{% endblock title %}
+{% block title %}Jonathan Brown — {{ config.title }}{% endblock title %}
 {% block description %}{{ page.description }}{% endblock description %}
-{% block og_title %}Consulting — {{ config.title }}{% endblock og_title %}
+{% block og_title %}Jonathan Brown — {{ config.title }}{% endblock og_title %}
 {% block og_description %}{{ page.description }}{% endblock og_description %}
+
+{% block extra_head %}
+{# The person, not the product: this page is the canonical subject for the
+   Author bylines and the Organization's founder. sameAs ties the scattered
+   profiles (GitHub, X, Telegram, Drupal) to one identity. #}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Jonathan Brown",
+  "url": {{ page.permalink | json_encode() | safe }},
+  "image": {{ get_url(path='me.jpg') | json_encode() | safe }},
+  "jobTitle": "Software engineer",
+  "description": {{ page.description | json_encode() | safe }},
+  "knowsAbout": ["AI agents", "Rust", "C", "Blockchain", "Substrate", "Polkadot", "Ethereum", "Drupal", "Event-driven architecture", "Network protocols"],
+  "sameAs": [
+    "https://github.com/ethernomad",
+    "https://x.com/choreographr_jb",
+    "https://t.me/ethernomad",
+    "https://www.drupal.org/u/jbrown"
+  ],
+  "worksFor": {
+    "@type": "Organization",
+    "name": "Choreographr",
+    "url": "https://choreographr.com/"
+  },
+  "mainEntityOfPage": {{ page.permalink | json_encode() | safe }}
+}
+</script>
+{% endblock extra_head %}
 
 {% block breadcrumbs %}
   {% if current_path and current_path != "/" %}
@@ -28,15 +58,17 @@
         <div class="relative">
           <img src="{{ get_url(path='me.jpg') }}" alt="Jonathan Brown"
                class="w-44 h-44 lg:w-56 lg:h-56 rounded-full object-cover border-4 border-brand-500/60 shadow-[0_0_60px_rgba(222,165,132,0.25)]" />
-          <div class="absolute -bottom-2 -right-2 rounded-full bg-success p-2 shadow-lg border border-night-950">
-            <svg class="h-5 w-5 text-night-950" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
         </div>
       </div>
       <div class="space-y-4 text-center lg:text-left">
-        <p class="text-sm font-semibold tracking-wide text-brand-500/90 font-mono">Consulting</p>
+        <p class="text-sm font-semibold tracking-wide text-brand-500/90 font-mono">Author of Choreographr</p>
         <h1 class="text-4xl font-extrabold tracking-tight text-night-50 md:text-5xl">Jonathan Brown</h1>
-        <p class="text-xl text-night-200">AI Agents, Rust &amp; Blockchain Engineering</p>
+        <p class="text-xl text-night-200">AI agents, Rust &amp; blockchain engineering</p>
+        <p class="text-night-300 leading-relaxed max-w-xl mx-auto lg:mx-0">
+          Thirty years of production systems — home-computer games, a multiplayer
+          engine written from scratch in C, enterprise web platforms, blockchain
+          infrastructure — and now an open-source AI agent he writes and runs every day.
+        </p>
         <div class="flex flex-wrap justify-center lg:justify-start gap-4 text-sm text-night-300">
           <span class="flex items-center gap-1.5">
             <svg class="h-4 w-4 shrink-0 text-brand-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
@@ -83,75 +115,71 @@
   </div>
 </section>
 
-{# ============================== WHAT I CAN DO ============================== #}
+{# ============================== WHAT HE WORKS ON ============================== #}
 <section class="border-t border-night-700">
   <div class="mx-auto max-w-7xl px-4 sm:px-6 py-16">
     <div class="text-center mb-12">
-      <p class="text-sm font-semibold tracking-wide text-brand-500/90 font-mono">Built on Choreographr</p>
-      <h2 class="mt-2 text-3xl font-bold text-night-50 tracking-tight">What I Can Do For You</h2>
-      <p class="mt-2 text-night-300 max-w-2xl mx-auto">Choreographr is an open-source AI agent in Rust — a persistent server, a sandboxed RISC-V VM, and 200+ model providers. I build with it daily, and I help companies deploy it across products, teams, and regulated environments.</p>
+      <p class="text-sm font-semibold tracking-wide text-brand-500/90 font-mono">What he builds</p>
+      <h2 class="mt-2 text-3xl font-bold text-night-50 tracking-tight">Three decades, one shape</h2>
+      <p class="mt-2 text-night-300 max-w-2xl mx-auto">Different runtimes and eras, the same discipline: an event stream in, a deterministic system out, and tests that hold the contract while it changes.</p>
     </div>
 
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-      <!-- Agent Backend for Your Product -->
+      <!-- AI agents -->
       <div class="rounded-2xl border border-night-700 bg-night-900 p-6 text-left hover:border-brand-500/40 transition-colors">
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500">
           <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
         </div>
-        <h3 class="mt-4 font-bold text-night-50">Agent Backend for Your Product</h3>
+        <h3 class="mt-4 font-bold text-night-50">AI agents</h3>
         <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
-          <li>Run Choreographr behind consumer AI services — a server that owns every user session</li>
-          <li>Sandboxed RISC-V VM executes generated code safely, even from untrusted prompts</li>
-          <li>200+ model providers behind one API, extended with MCP servers</li>
-          <li>Embedded database persists sessions across restarts</li>
+          <li>Choreographr: a daemon that owns every session, with terminal, desktop, Telegram and ACP clients</li>
+          <li>LLM-written code executed in a sandboxed RISC-V VM — no host syscalls</li>
+          <li>200+ model providers behind one interface, across three wire protocols</li>
+          <li>Hierarchical subsessions, per-session undo, and an encrypted credential keystore</li>
         </ul>
       </div>
 
-      <!-- Business Agents & Automation -->
+      <!-- Blockchain -->
+      <div class="rounded-2xl border border-night-700 bg-night-900 p-6 text-left hover:border-accent/40 transition-colors">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent">
+          <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        </div>
+        <h3 class="mt-4 font-bold text-night-50">Blockchain</h3>
+        <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
+          <li>Acuity — an on-chain CMS and index network, first an EVM solo chain, then migrated to Polkadot</li>
+          <li>Acuity Index: schema-less event decoding, resumable indexing, GRANDPA proofs</li>
+          <li>Two Web3 Foundation grants plus Kusama Treasury funding, all in safe Rust</li>
+          <li>Solidity contracts on the EVM for the original chain</li>
+        </ul>
+      </div>
+
+      <!-- Systems & protocols -->
       <div class="rounded-2xl border border-night-700 bg-night-900 p-6 text-left hover:border-secondary/40 transition-colors">
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
           <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         </div>
-        <h3 class="mt-4 font-bold text-night-50">Business Agents &amp; Automation</h3>
+        <h3 class="mt-4 font-bold text-night-50">Systems &amp; protocols</h3>
         <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
-          <li>Always-on assistants for support, operations, and document workflows</li>
-          <li>Reachable from Telegram, terminal, desktop, or your own interface</li>
-          <li>Concurrent sessions and subsessions for parallel work</li>
-          <li>Typed, fully-logged tool calls — every action traceable</li>
+          <li>Emergence: a 200&nbsp;Hz authoritative game server with client-side prediction</li>
+          <li>A custom reliable UDP protocol — sequence-indexed streams, cookie handshake</li>
+          <li>BSP trees for collision and line of sight; MMX software alpha compositing</li>
+          <li>Zero-async engines on kernel threads and channels, not an async runtime</li>
         </ul>
       </div>
 
-      <!-- Secure, Auditable Autonomy -->
-      <div class="rounded-2xl border border-night-700 bg-night-900 p-6 text-left hover:border-accent/40 transition-colors">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent">
-          <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </div>
-        <h3 class="mt-4 font-bold text-night-50">Secure, Auditable Autonomy</h3>
-        <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
-          <li>Code runs in an isolated VM — no host syscalls or raw filesystem access</li>
-          <li>Every tool call logged; credentials encrypted at rest (X25519 + AES-256-GCM)</li>
-          <li>Self-host on your hardware — data never leaves your network</li>
-          <li>Built for agents that run unattended, for months</li>
-        </ul>
-      </div>
-
-      <!-- Engineering Teams & Delivery -->
+      <!-- Enterprise web -->
       <div class="rounded-2xl border border-night-700 bg-night-900 p-6 text-left hover:border-info/40 transition-colors">
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-info/10 text-info">
           <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
         </div>
-        <h3 class="mt-4 font-bold text-night-50">Engineering Teams &amp; Delivery</h3>
+        <h3 class="mt-4 font-bold text-night-50">Enterprise web</h3>
         <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
-          <li>Adopt agentic workflows and ship software 2–3× faster</li>
-          <li>ACP bridge connects Claude Code and Cline</li>
-          <li>Read-only planning, AGENTS.md invariants, test-first engineering</li>
-          <li>Open source (Apache-2.0) — audit it, extend it, self-host it</li>
+          <li>Drupal platforms for AIG, NAB and Flight Centre</li>
+          <li>Storage API: pluggable managed file storage with S3/CloudFront, deduplication and multi-service redundancy</li>
+          <li>Coin Tools: BIP70 payments, a bitcoind daemon interface, HD-wallet (xpub) addresses</li>
+          <li>Berlin Drupal community lead for three years; speaker at DrupalCons across Europe</li>
         </ul>
       </div>
-    </div>
-
-    <div class="mt-8 rounded-2xl border border-night-700 bg-night-900 p-6 text-center">
-      <p class="text-sm text-night-300">Also <strong class="text-night-50">blockchain-native</strong> — Choreographr ships with EVM and Substrate tool calls, and I bring two Web3 Foundation grants of on-chain experience to AI + blockchain projects.</p>
     </div>
   </div>
 </section>
@@ -176,12 +204,12 @@
           <span class="inline-block text-xs font-bold tracking-wider text-info uppercase bg-info/10 px-3 py-1 rounded-full font-mono">1990 – 2000</span>
           <h3 class="mt-3 text-xl font-bold text-night-50">Early Experimentation</h3>
           <p class="text-sm font-medium text-secondary">Commodore 64 &middot; GW-BASIC &middot; Turbo Pascal &middot; DirectX</p>
-          <p class="mt-2 text-night-300 leading-relaxed">Learned to program on home computers, progressing from BASIC on the Commodore 64 to interrupt-driven graphics and Windows systems programming.</p>
+          <p class="mt-2 text-night-300 leading-relaxed">He learned to program on home computers, progressing from BASIC on the Commodore 64 to interrupt-driven graphics and Windows systems programming.</p>
           <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
             <li><strong class="text-night-50">Commodore 64</strong> — first programs written in Commodore BASIC</li>
             <li><strong class="text-night-50">GW-BASIC</strong> — wrote terminal-based video games</li>
-            <li><strong class="text-night-50">Turbo Pascal</strong> — wrote an interrupt-driven GUI mouse-support library, a sprite editor, and a "Space Invaders" video game</li>
-            <li><strong class="text-night-50">DirectX &amp; C++</strong> — wrote "Converse", a VoIP app on Windows for voice chat while playing Quake 3</li>
+            <li><strong class="text-night-50">Turbo Pascal</strong> — an interrupt-driven GUI mouse-support library, a sprite editor, and a "Space Invaders" video game</li>
+            <li><strong class="text-night-50">DirectX &amp; C++</strong> — "Converse", a VoIP app on Windows for voice chat while playing Quake 3</li>
           </ul>
         </div>
       </div>
@@ -193,7 +221,7 @@
           <span class="inline-block text-xs font-bold tracking-wider text-brand-400 uppercase bg-brand-500/10 px-3 py-1 rounded-full font-mono">2000 – 2005</span>
           <h3 class="mt-3 text-xl font-bold text-night-50">Game Development — Emergence</h3>
           <p class="text-sm font-medium text-secondary">C &middot; Multiplayer &middot; Systems Programming</p>
-          <p class="mt-2 text-night-300 leading-relaxed">Built <strong class="text-night-50">Emergence</strong> from scratch in C — a fast-paced multiplayer space-combat game with a custom engine spanning networking, rendering, physics, and level design.</p>
+          <p class="mt-2 text-night-300 leading-relaxed">He built <strong class="text-night-50">Emergence</strong> from scratch in C — a fast-paced multiplayer space-combat game with a custom engine spanning networking, rendering, physics, and level design.</p>
           <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
             <li><strong class="text-night-50">Authoritative server</strong> — 200&nbsp;Hz world simulation with shared physics compiled into both client and server for client-side prediction</li>
             <li><strong class="text-night-50">Custom reliable UDP protocol</strong> — 512-byte packets, sequence-indexed streams, cookie-based anti-spoofing handshake, 100&nbsp;ms retransmission</li>
@@ -222,7 +250,7 @@
           <span class="inline-block text-xs font-bold tracking-wider text-secondary uppercase bg-secondary/10 px-3 py-1 rounded-full font-mono">2005 – 2015</span>
           <h3 class="mt-3 text-xl font-bold text-night-50">Enterprise Web — Drupal</h3>
           <p class="text-sm font-medium text-accent">Drupal &middot; SQL &middot; AIG &middot; NAB &middot; Flight Centre</p>
-          <p class="mt-2 text-night-300 leading-relaxed">Built and maintained enterprise Drupal platforms for Fortune 500 companies while contributing heavily to the Drupal ecosystem.</p>
+          <p class="mt-2 text-night-300 leading-relaxed">He built and maintained enterprise Drupal platforms for Fortune 500 companies while contributing heavily to the Drupal ecosystem.</p>
           <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
             <li><strong class="text-night-50">Storage API</strong> — authored the pluggable managed file-storage framework with Amazon S3/CloudFront and Rackspace services, multi-service redundancy, and deduplication</li>
             <li><strong class="text-night-50">Mozilla Persona</strong> — Drupal module for Mozilla's decentralized identity API; co-presented on it at DrupalCon Prague</li>
@@ -243,10 +271,10 @@
       <div class="relative pl-16 pb-12 group">
         <div class="absolute left-4 top-1 h-4 w-4 rounded-full bg-accent shadow-[0_0_16px_rgba(63,185,80,0.5)] group-hover:scale-125 transition-transform duration-300"></div>
         <div class="rounded-2xl border border-night-700 bg-night-900 p-6 group-hover:border-accent/40 transition-all duration-300">
-          <span class="inline-block text-xs font-bold tracking-wider text-accent uppercase bg-accent/10 px-3 py-1 rounded-full font-mono">2015 – Present</span>
+          <span class="inline-block text-xs font-bold tracking-wider text-accent uppercase bg-accent/10 px-3 py-1 rounded-full font-mono">2015 – 2023</span>
           <h3 class="mt-3 text-xl font-bold text-night-50">Blockchain — Acuity</h3>
           <p class="text-sm font-medium text-info">Acuity Index &middot; Substrate &middot; Web3 Foundation</p>
-          <p class="mt-2 text-night-300 leading-relaxed">Built <strong class="text-night-50">Acuity</strong> — an on-chain CMS and index network, originally launched as <strong class="text-night-50">mix</strong> on an EVM solo chain with Solidity smart contracts before migrating to Polkadot.</p>
+          <p class="mt-2 text-night-300 leading-relaxed">He built <strong class="text-night-50">Acuity</strong> — an on-chain CMS and index network, originally launched as <strong class="text-night-50">mix</strong> on an EVM solo chain with Solidity smart contracts before migrating to Polkadot.</p>
           <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
             <li><strong class="text-night-50">Acuity Index</strong> — authored the config-driven event indexer for Substrate blockchains: schema-less event decoding, embedded sled database, resumable indexing with concurrent backfill and live-head catch-up, and GRANDPA proofs for light-client verification</li>
             <li><strong class="text-night-50">Two Web3 Foundation grants</strong> — plus Kusama Treasury funding, built entirely in safe Rust</li>
@@ -278,8 +306,8 @@
         <div class="rounded-2xl border border-warning/30 bg-night-900 p-6 group-hover:border-warning/60 transition-all duration-300">
           <span class="inline-block text-xs font-bold tracking-wider text-warning uppercase bg-warning/10 px-3 py-1 rounded-full font-mono">2023 – Present</span>
           <h3 class="mt-3 text-xl font-bold text-night-50">AI — Choreographr</h3>
-          <p class="text-sm font-medium text-brand-400">Agentic Tools &middot; Choreographr &middot; AI Workflows</p>
-          <p class="mt-2 text-night-300 leading-relaxed">After working with Claude Code, Pi, OpenCode, and Hermes Agent, he built <strong class="text-night-50">Choreographr</strong> — an open-source AI agent in Rust — and now uses it for all of his own daily work.</p>
+          <p class="text-sm font-medium text-brand-400">Agentic tools &middot; Choreographr &middot; AI workflows</p>
+          <p class="mt-2 text-night-300 leading-relaxed">He built <strong class="text-night-50">Choreographr</strong> — an open-source AI agent in Rust — and now uses it for all of his own daily work. It is where the previous three eras recombine: a sockets-and-threads daemon, a blockchain-native tool layer, and an event-driven agent loop.</p>
           <ul class="mt-3 space-y-1.5 text-sm text-night-300 leading-relaxed list-disc list-inside">
             <li><strong class="text-night-50">RISC-V sandboxed VM</strong> — LLM-written Rust runs in an isolated VM with no host syscalls or filesystem access, replacing the shell for complete security and observability</li>
             <li><strong class="text-night-50">Agent daemon + multi-client</strong> — a persistent server runs many concurrent sessions that any client (terminal, desktop, Telegram, ACP editors) attaches to over Noise-IK encrypted transport</li>
@@ -289,13 +317,17 @@
             <li><strong class="text-night-50">Zero-async engine</strong> — real kernel threads and message passing, no async runtime, no shared mutable state, no polling</li>
           </ul>
           <div class="mt-4 flex flex-wrap gap-2">
-            <a href="https://github.com/choreographr/choreographr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-xs font-medium text-warning font-mono transition-colors hover:bg-warning/20">
+            <a href="{{ get_url(path='/agent/') }}" class="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-xs font-medium text-warning font-mono transition-colors hover:bg-warning/20">
+              <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              About the agent
+            </a>
+            <a href="https://github.com/choreographr/choreographr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full border border-night-500 bg-night-800 px-3 py-1 text-xs font-medium text-night-200 font-mono transition-colors hover:border-warning/40 hover:text-night-50">
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
               Choreographr repo
             </a>
             <a href="https://github.com/choreographr/choreographr/releases" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full border border-night-500 bg-night-800 px-3 py-1 text-xs font-medium text-night-200 font-mono transition-colors hover:border-warning/40 hover:text-night-50">
               <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-              v0.1.0 release
+              Releases
             </a>
           </div>
         </div>
@@ -331,8 +363,8 @@
   <div class="mx-auto max-w-7xl px-4 sm:px-6 py-16">
     <div class="text-center mb-12">
       <p class="text-sm font-semibold tracking-wide text-brand-500/90 font-mono">Principles</p>
-      <h2 class="mt-2 text-3xl font-bold text-night-50 tracking-tight">Engineering Philosophy</h2>
-      <p class="mt-2 text-night-300 max-w-2xl mx-auto">The values that guide every system Jonathan builds — from game engines to AI agents.</p>
+      <h2 class="mt-2 text-3xl font-bold text-night-50 tracking-tight">How He Builds</h2>
+      <p class="mt-2 text-night-300 max-w-2xl mx-auto">The values behind every system he has written — from game engines to AI agents.</p>
     </div>
 
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -371,19 +403,21 @@
   </div>
 </section>
 
-{# ============================== CALL TO ACTION ============================== #}
+{# ============================== GET IN TOUCH ============================== #}
 <section class="border-t border-night-700">
   <div class="mx-auto max-w-7xl px-4 sm:px-6 py-16 lg:pb-24">
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500/10 via-night-800 to-accent/10 p-8 lg:p-10 border border-night-700">
       <div class="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-accent/10 blur-3xl"></div>
       <div class="relative text-center">
-        <h2 class="text-3xl font-bold text-night-50 tracking-tight">Let's build something together</h2>
+        <h2 class="text-3xl font-bold text-night-50 tracking-tight">Get in touch</h2>
         <p class="mx-auto mt-4 max-w-2xl text-lg text-night-200">
-          Whether you want Choreographr powering your product, an always-on business agent, or agentic workflows for your engineering team — Jonathan brings 30 years of engineering and hands-on AI-agent experience to get it built and shipped.
+          He is on Telegram and X. Bugs, feature requests and questions about the
+          agent are fastest in the repo's issue tracker.
         </p>
         <div class="mt-8 flex flex-wrap justify-center gap-4">
-          <a href="https://t.me/ethernomad" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">Message me on Telegram</a>
+          <a href="https://t.me/ethernomad" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">Message on Telegram</a>
+          <a href="https://github.com/choreographr/choreographr/issues" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-lg border-night-500 text-night-100 hover:border-brand-500 hover:text-brand-400">Open an issue</a>
         </div>
       </div>
     </div>

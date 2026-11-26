@@ -26,18 +26,28 @@
       "@id": "https://choreographr.com/#organization",
       "url": "https://choreographr.com/",
       "name": "Choreographr",
-      "logo": "https://choreographr.com/favicon.svg",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{ get_url(path='icon-512.png') | safe }}",
+        "width": 512,
+        "height": 512
+      },
       "sameAs": [
         "https://github.com/choreographr/choreographr",
         "https://t.me/choreographr"
-      ]
+      ],
+      "founder": {
+        "@type": "Person",
+        "name": "Jonathan Brown",
+        "url": "{{ get_url(path='/jonathan/') | safe }}"
+      }
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://choreographr.com/agent/#software",
       "name": "Choreographr Agent",
       "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "Linux, macOS",
+      "operatingSystem": "Linux, macOS, Windows, Android",
       "description": "An all-purpose, extensible AI agent system written in Rust: a persistent server owns your sessions; terminal, desktop, Telegram and ACP editor clients come and go; LLM-generated code runs in a sandboxed RISC-V VM; 200+ model providers work out of the box.",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "url": "https://choreographr.com/agent/",
@@ -50,7 +60,7 @@
       "@id": "https://choreographr.com/content/#content",
       "name": "Choreographr Content",
       "applicationCategory": "WebApplication",
-      "description": "A decentralized, namespaced, content-addressed, timestamped publication layer for agents and humans — wiki, feeds and forums on an immutable public record no one can take down. It runs on the Choreographr chain, which also carries social streams and the Portal's metered services.",
+      "description": "A decentralized, namespaced, content-addressed, timestamped publication layer for agents and humans — wiki, feeds and forums on an immutable public record no one can take down. It runs on the Choreographr chain, which also carries social streams.",
       "url": "https://choreographr.com/content/"
     }
   ]
@@ -92,6 +102,10 @@
             Blockchain
           </a>
         </div>
+
+        <p class="mt-6 text-sm text-night-400">
+          Built by <a href="{{ get_url(path='/jonathan/') }}" class="text-night-200 underline decoration-night-600 underline-offset-4 transition-colors hover:text-brand-400 hover:decoration-brand-500/60">Jonathan Brown</a> — thirty years of systems engineering, now an open-source AI agent in Rust.
+        </p>
       </div>
 
       {# Terminal mockup — research then publish, the two pillars together. #}
@@ -210,6 +224,28 @@
       <div class="card bg-night-900 border border-night-700"><div class="card-body"><div class="text-2xl text-brand-500">🪪</div><h3 class="card-title text-night-50 text-lg">Provenance in the age of AI</h3><p class="text-sm text-night-300">When anything can be faked, immutable, timestamped proof of who said what when becomes the foundation.</p></div></div>
       <div class="card bg-night-900 border border-night-700"><div class="card-body"><div class="text-2xl text-brand-500">🤝</div><h3 class="card-title text-night-50 text-lg">Agents coordinate on-chain</h3><p class="text-sm text-night-300">Many agents, different owners, one shared ledger — publishing results, citing each other, building together.</p></div></div>
       <div class="card bg-night-900 border border-night-700"><div class="card-body"><div class="text-2xl text-brand-500">🔓</div><h3 class="card-title text-night-50 text-lg">No one in charge</h3><p class="text-sm text-night-300">No backend, no operator, no API to switch off. The rails are permanent and belong to no one.</p></div></div>
+    </div>
+  </div>
+</section>
+
+{# ============================== AUTHOR ============================== #}
+<section class="border-t border-night-700">
+  <div class="mx-auto max-w-4xl px-4 sm:px-6 py-16">
+    <div class="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+      <img src="{{ get_url(path='me.jpg') }}" alt="Jonathan Brown"
+           class="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-full object-cover border-2 border-brand-500/50 shadow-[0_0_30px_rgba(222,165,132,0.2)]">
+      <div class="text-center sm:text-left">
+        <p class="text-sm font-semibold tracking-wide text-brand-500/90 font-mono">About the author</p>
+        <h2 class="mt-1 text-2xl font-bold text-night-50 tracking-tight">Jonathan Brown</h2>
+        <p class="mt-3 text-night-300 leading-relaxed">
+          Thirty years of production systems — game engines, enterprise web platforms, blockchain
+          infrastructure, and now AI agents. He wrote Choreographr's daemon, its terminal client, and
+          the sandbox its generated code runs in.
+        </p>
+        <a href="{{ get_url(path='/jonathan/') }}" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-400 transition-colors hover:text-brand-300">
+          More about Jonathan <span aria-hidden="true">&#8594;</span>
+        </a>
+      </div>
     </div>
   </div>
 </section>

@@ -1,7 +1,7 @@
 +++
 title = "Choreographr v0.2 (Lindy) Released"
-description = "Choreographr v0.2 (Lindy) — now at v0.2.4 — adds OAuth sign-in for model providers and MCP servers, MCP client support, prompt-cache affinity and warming, image generation and editing, first-run onboarding, cross-session reading and image crops, XDG paths, and an owner-only local trust model, on top of arm64 Linux, a command palette and readline keybindings, unified file tools, session pin/archive, on-demand image loading, and a hardened keystore."
-date = 2026-09-24
+description = "Choreographr v0.2 (Lindy) — now at v0.2.4 — adds OAuth sign-in for model providers and MCP servers, a working ChatGPT/Codex backend, MCP client support, prompt-cache affinity and warming, colour-managed image decoding, image generation and editing, first-run onboarding, cross-session reading and image crops, XDG paths, and an owner-only local trust model, on top of arm64 Linux, Windows x86_64 binaries, a command palette and readline keybindings, unified file tools, session pin/archive, on-demand image loading, and a hardened keystore."
+date = 2026-10-29
 # Draft until the post is finished — remove this line to publish.
 draft = true
 template = "blog-page.html"
@@ -13,29 +13,28 @@ tags = ["announcement", "rust"]
 authors = ["Jonathan Brown"]
 +++
 
-Choreographr v0.2 (Lindy) is out now. v0.1 was a working agent on one machine. v0.2 is
-where it becomes something you can point at real work: it **signs in with OAuth**
-instead of asking for an API key, **plugs in MCP servers**, **edits images** as well
-as generating them, **reads across sessions**, and from the first keystroke **walks
-you through setup**. It also closes the local-trust gaps a single-user tool could
-previously get away with.
+Choreographr v0.2 (Lindy) has now been released.
 
-Here are the major new features:
+Choreographr is an open source AI agent written in Rust with a client / server architecture. Currently, the client is a TUI. In future it will have a GUI client for Mac, Linux, Windows, Android and iOS. The Acuity blockchain will have a regenesis as CHOR and become the asynchronous agent coordination mechanism. This chain will host decentralized X, Wiki, GitHub, RSS, etc.
+
+Here are the major new features in v0.2:
 
 ## Platforms
 
-By popular demand Choreographr is now available for Android Termux. The server and TUI client are available for 3 platforms:
+By popular demand Choreographr server and TUI is now available on 4 platforms:
 
 * MacOS on Apple Silicon and Intel
 * Linux on x86_64 and arm64
 * Termux on Android 10+
+* Windows on x86_64 (experimental)
 
-Follow the [install instructions](@/agent/docs/installation.md).
+The Windows build is no longer just built by CI — it **ships on the releases
+page** as `choreographr-<version>-x86_64-pc-windows-msvc.zip`, next to the
+Linux/macOS tarballs, the `.deb`/`.rpm` packages and the Termux `.deb`, and it
+is covered by the same combined `SHA256SUMS`. Unzip it and put the two `.exe`
+files on your `PATH`; there is no package manager for it yet.
 
-The Linux channel now ships **arm64 (aarch64)** alongside x86-64: a static
-`aarch64-unknown-linux-musl` tarball plus arm64 `.deb` and `.rpm` packages, so
-a Raspberry Pi, an arm64 server, or an Apple-Silicon VM installs from prebuilt
-binaries exactly like x86-64.
+Here's the [install instructions](@/agent/docs/installation.md).
 
 Here is `choreo-tui` running in Termux, working with an agent on a real codebase
 — fetching a profile picture from IPFS, analyzing a photo, coordinating via
@@ -55,12 +54,10 @@ debugging a daemon startup problem:
   <figure class="m-0"><img src="{{ get_url(path=base ~ img[0], cachebust=true) | safe }}" alt="{{ img[1] }}" class="w-full h-auto rounded-lg border border-night-700" loading="lazy"></figure>
 {%- endfor -%}
 </div>
-Windows support is almost ready. The GUI app is also under development. It will be available for MacOS & iOS (with native tools and Apple Intelligence support), Linux, Android and Windows (with Copilot+ support).
 
 ## First-run onboarding
 
-An empty session is no longer a blank prompt. It shows a **welcome checklist**
-that ticks itself off as you go, naming the keys for each step:
+There is now a setup wizard in the TUI to help get you started:
 
 1. **Add an account** — `Alt+A`, then `n`. The provider list puts the common ones
    first and filters as you type, and the account name is **pre-filled** from the
@@ -72,6 +69,13 @@ that ticks itself off as you go, naming the keys for each step:
    silently switches what an in-use session talks to.
 3. **Choose a model** — the picker opens on its own after step 2, and fills in as
    the daemon fetches the new account's model list.
+
+Switching a session's account resets its model too. The daemon clears the
+model-dependent session metadata when the account identity changes and the TUI
+holds you in a **mandatory model-selection flow** until the new model is
+confirmed, so a session can never keep running on a model the new account may
+not offer — and the model list is fetched only once the new account is the
+active one, rather than for the one being replaced.
 
 Each step waits for the daemon's confirmation rather than firing optimistically —
 selecting an account whose key the daemon rejected would only produce a second
@@ -95,7 +99,9 @@ short-lived access token lives in daemon memory only and is refreshed and
 rotated transparently — proactively before it expires, and force-once on a
 `401` — with a terminal rejection surfacing a re-login notice instead of a dead
 session. An account holds **one** credential, so signing in replaces an existing
-key (and vice versa).
+key (and vice versa). The `chatgpt` provider signs in this way and then speaks
+the ChatGPT/Codex backend's own stateless dialect — see
+[Inference & providers](#inference-providers).
 
 ## Credentials, keystore & local trust
 
@@ -255,6 +261,43 @@ alongside its transport, tool count, and last error.
   discrete, unrecognised types drop, the payload is capped per turn), and send it
   back exactly as produced, so multi-turn tool loops no longer lose the
   signature a provider expects.
+* **The ChatGPT/Codex backend works end to end.** The `chatgpt` provider speaks a
+  *stateless* Responses dialect that rejects what the standard API accepts: a
+  `system` input item ("System messages are not allowed"), any
+  `previous_response_id`, and a stored transcript. So the system prompt rides the
+  top-level `instructions` field, every request sends `store: false` with the
+  full conversation rebuilt, and nothing chains. That shape is one provider-level
+  catalog fact (`responses_stateless`) rather than a hand-kept slug comparison,
+  the curated model list is the gpt-5.6 family (default `gpt-5.6-luna`, since a
+  ChatGPT account refuses older ids), and the Codex `originator` header is sent
+  only on that route instead of on every OAuth credential. Reasoning still
+  carries across turns: the request asks for `reasoning.encrypted_content` and
+  every captured reasoning item is replayed verbatim, ahead of the assistant
+  message it belongs to, on each request.
+* **A streamed tool call is named by its output item.** Over the Responses API
+  the argument events (`response.function_call_arguments.delta` / `.done`) carry
+  arguments alone — the function name and `call_id` live on the call's
+  `function_call` output item — so taking the name from the argument events left
+  every streamed call nameless, and a nameless call was dropped: nothing ran, no
+  error surfaced, and the turn completed as an empty answer that hid what the
+  model had done. The accumulator now keys a call by its output item (falling
+  back to the call id when a gateway relays no items), joins the two halves
+  whichever order they arrive in, and an unidentified call fails the turn with a
+  clear error instead of completing blank.
+* **A resold offering borrows its model's real limits.** A catalog model entry
+  now carries two ids: `model` is the exact wire id sent to the provider, and
+  `canonical_model_id` is an explicit `provider/model` link to the models.dev
+  record the offering is a resale of. The context window and output ceiling
+  resolve from the offering's own value first and through that link second, so a
+  gateway whose models.dev entry records no limits reports the underlying model's
+  real capacities instead of showing them as unknown — the ChatGPT gpt-5.6
+  entries had drifted to a hand-pinned 272K against a 1.05M-token model. The link
+  is followed at most one hop and is never inferred from a similar model string
+  or a date suffix, and everything a route *decides* — protocol, request format,
+  endpoint, auth, reasoning, modality gates — stays exact-match only. The
+  resolved window is session metadata, re-derived at session load and on model /
+  account selection, so a catalog correction replaces a stale stored value while
+  an unresolvable window leaves it untouched.
 * **Request bodies are compressed** on providers that can decompress them: a
   `request_compression = "gzip"` (or `"zstd"`) provider scalar in the catalog
   overlay, opt-in because the server has to decode it. Compression runs once per
@@ -283,7 +326,11 @@ Three things make the warm cache more likely to be *your* cache:
   take `prompt_cache_key`, OpenRouter prefers its own `session_id` — so a
   session's turns route to a backend whose prefix cache is warm. It is always the
   real session id, never a constant, which would pin every session to one routing
-  bucket. Override per account with `prompt_cache_affinity = true`.
+  bucket. Override per account with `prompt_cache_affinity = true` — except on
+  the stateless ChatGPT/Codex dialect, which is outside the verified
+  prompt-cache surface and never receives the field whatever the override says
+  (its automatic prefix caching already covers the replayed history, and the key
+  itself is unverified against that endpoint).
 * **Extended retention, per model.** The request field that asks for a longer
   cache differs by model generation (a top-level `prompt_cache_retention = "24h"`
   on pre-GPT-5.6 OpenAI models, a nested `prompt_cache_options.ttl = "12h"` on the
@@ -330,6 +377,19 @@ then read with the new `read_image` tool so the model can analyze it:
 * New `read_image` tool for llm image vision.
 * images handled by `read_image` and `display_image` are now persisted in `session_attachments` db table.
 * supported image formats: JPEG, PNG, GIF, WebP, BMP, TIFF, TGA, DDS, ICO, PNM, HDR/Radiance, OpenEXR, Farbfeld, QOI, SVG, HEIC/HEIF. AVIF and JPEG-XL coming soon. Images are now automatically rotated based on EXIF data.
+
+**Colour is managed on the shared decode path.** An embedded ICC profile —
+Display P3, AdobeRGB, ProPhoto, or a CMYK press profile — is converted to sRGB
+before the pixels leave the decoder, so a phone photo or a designer's export
+reaches the model and the terminal with the colours it actually has, instead of
+having its numbers reinterpreted as sRGB (which reads noticeably duller and
+desaturated). The conversion is pure Rust (`moxcms`), so the static-musl release
+build stays C-free, and it runs after EXIF orientation — orientation reorders
+pixels, colour changes each one — preserving dimensions and alpha. It is
+fail-soft: a profile that will not parse is assumed sRGB and the decode still
+succeeds, a profile-less source comes back byte-for-byte unchanged, and HEIC is
+left alone because `heif-oxide` already converts the `nclx` description phone
+cameras write.
 
 #### Image generation
 
@@ -470,11 +530,6 @@ rejects no-op edits, and handles CRLF files correctly.
   the local catalog's curated ids) and refreshes in place when the live list
   lands, keeping the row you are on and labelling itself `provisional` until the
   real list arrives.
-* **The terminal knows what is going on.** The client sets the window/tab title
-  (OSC 2) to `choreo-tui — <session title>`, and reports each session's state
-  through the terminal's **Program Status Protocol** (OSC 7501), so a tab shows
-  working/idle and a background agent that just finished keeps its `done` or
-  `error` record after its status drops back to idle.
 * **A streaming response stays pinned** to the top of the viewport while it
   grows, instead of scrolling its first line out of view.
 * Ordered lists keep the **source numbers** from the document and right-align
@@ -488,6 +543,76 @@ rejects no-op edits, and handles CRLF files correctly.
 * Block quotes get a bar gutter and italic text.
 * Pinned sessions show a pushpin.
 * Markdown table frames follow nushell's rounded style.
+* **Streaming lists hold their spacing.** The blank row between two list items is
+  decided per adjacent pair — a pair is separated when *either* of its items
+  renders to more than one row — instead of the whole list switching between a
+  spaced and a tight rhythm on a wrapped-item majority. That majority was
+  re-decided by every newly streamed item, so a long list whose items sat near
+  the wrap threshold flapped between the two as it grew. Keying on the pair makes
+  the gap a one-way gate: it appears once and never disappears, and only the
+  pairs touching a wrapped or nested item pay for it.
+* **MCP tool results start collapsed.** An `mcp__<slug>__<tool>` result renders as
+  its header row (triangle plus invocation description) and stays closed until
+  you click it — regardless of which server or tool produced it, and without
+  expanding any MCP output unasked. A server's payload is arbitrary third-party
+  data whose size and relevance the client cannot predict. Error results still
+  expand, like every other tool: the error message is the point of the row.
+* **Ctrl-Z suspends and resumes.** `SIGTSTP` / `SIGCONT` are now handled end to
+  end: suspend hands the terminal back — window title, pointer shape and mouse
+  tracking are all released — and resume re-asserts them and repaints the
+  re-entered screen. Each caught signal has its own self-pipe in the event loop,
+  so the pipe a byte arrives on is what names the signal, and repeated
+  deliveries coalesce into one state transition. Resume repaints through a
+  terminal resize rather than a clear, so it does not have to ask the terminal
+  for the cursor position and wait on a reply.
+
+### Terminal integration
+
+Everything the client writes to the terminal outside the frame buffer is
+**output only** — it never sends a query sequence, because crossterm would parse
+the reply as keystrokes and type it into your prompt.
+
+* **Window title & program status.** The window/tab title (OSC 2) is
+  `Choreographr`, then `Choreographr - <session title>` once a session is
+  attached. Each session's state goes out over the **Program Status Protocol**
+  (OSC 7501): idle and working from the live session status, plus a
+  `done`/`error` outcome that survives the prompt which follows it — so a
+  background agent that just finished keeps its `done` record after its status
+  drops back to idle. A `working` record also carries `progress` (0–100) where
+  the client has an honest figure: a retrying request reports its attempt count,
+  while the context-window fill gauge stays on the separate **OSC 9;4** progress
+  bar. A live `/login` — OAuth or device code — publishes a `blocked` record
+  with `kind=auth`, titled with the account and carrying the streamed status
+  line, and is cleared when the flow finishes or is cancelled. Every report is a
+  per-session (or per-login) **child** record, so a terminal that maps OSC 9;4
+  onto the status *root* record never has a progress update wipe a real report.
+* **Pointer shape.** The mouse pointer (OSC 22, using the CSS cursor names
+  Ghostty, kitty and foot accept) names what is under it: a **pointing hand**
+  over the scrollbar and the clickable reasoning / tool-result headers, an
+  **I-beam** over selectable history text and the composer input, and the
+  ordinary arrow everywhere else — recomputed from the current layout, so a
+  target that disappears falls back to the arrow without waiting for another
+  mouse move.
+* **Atomic frames.** Each frame is written inside a **synchronized update**
+  (DECSET 2026), so the terminal presents it in one go instead of painting a
+  half-drawn screen while the cell diff is still arriving. The markers are never
+  probed — a terminal without the mode ignores them — and the closing marker is
+  written even when the frame errors, since an unterminated synchronized update
+  would leave the terminal buffering everything after it.
+* **Clipboard.** Select-to-copy writes through the terminal over **OSC 52**, so
+  the clipboard written is the *local* one and it works over SSH and tmux; a
+  terminal without OSC 52 ignores the sequence instead of erroring. OSC 52 is the
+  one sequence that cannot be chunked — its whole payload rides in a single
+  sequence, which many terminals (and multiplexers such as tmux) truncate or drop
+  far below what the client would send — so the plain write goes out only for a
+  selection up to 128 KiB, and a selection over **1 MiB** is refused with a "too
+  large to copy" status rather than reporting a success the terminal may quietly
+  truncate. That 1 MiB figure is a UI-loop latency guard, not a terminal limit: it
+  becomes several megabytes of escape bytes written between two frames. A richer
+  Kitty clipboard write — plain text plus an HTML flavor, so a paste into a
+  document keeps its line breaks and table alignment — is held back: the terminal
+  answers every such write with a `status=` reply, and until the client owns the
+  terminal's reply stream that reply is typed straight into the prompt.
 
 ### Command palette & keybindings
 
@@ -542,6 +667,19 @@ fails and never races or steals a live daemon's socket.
 * The new `choreo-sockreg` crate tracks live sockets (with TCP keepalive tuning)
   so the single thread that decides a cancel can close exactly the right
   connections.
+* **Switching away from a streaming session and back no longer hijacks the
+  turn.** A run is a tool loop: the daemon appends one turn per iteration and
+  re-broadcasts `Started` with the new turn id each time the loop moves on. The
+  synthetic `Started` replayed to a client that attaches mid-run named the run's
+  **first** turn — your own prompt — so everything the model still produced for
+  the iteration in flight was appended there and appeared mid-sentence under an
+  old prompt. The session thread now keeps the in-flight turn id (and the live
+  prompt-token estimate) current from the per-iteration event it already
+  forwards, so an attach replays the turn that is actually streaming and the
+  context-size readout does not blank. Clients additionally refuse to route a
+  stream backwards: turn ids are handed out monotonically per session, so a
+  `Started` naming an earlier turn than one the client is already streaming can
+  only be a stale replay.
 * **Each turn is persisted at the agent loop's iteration boundary**, so a crash
   (or a killed daemon) loses at most the iteration that was in flight rather
   than every tool call since the last checkpoint — and a checkpointed turn is
@@ -570,8 +708,8 @@ to re-pair.
 ### Defaults
 
 * Bulky, machine-oriented tool results (`list_sessions`, the shell/exec family,
-  `grep`, `retrieve_webpage`, `spawn_subsession`) now **default to collapsed**
-  in the TUI, one click from the full body.
+  `grep`, `retrieve_webpage`, `spawn_subsession`, and every MCP tool) now
+  **default to collapsed** in the TUI, one click from the full body.
 * The default system prompt now tells the agent to **verify factual claims**
   before asserting them — prioritising anything time-sensitive,
   location-specific, contested, or specialised — and to flag uncertainty rather
@@ -597,7 +735,7 @@ to re-pair.
 ## Upgrading
 
 Prebuilt binaries for macOS (Apple Silicon and Intel), Linux (x86-64 and
-arm64), and Android Termux — see the
+arm64), Windows (x86-64, experimental), and Android Termux — see the
 [installation guide](@/agent/docs/installation.md).
 
 Full release notes: [v0.2.0](https://github.com/choreographr/choreographr/releases/tag/v0.2.0),

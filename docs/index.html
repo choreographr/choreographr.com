@@ -28,9 +28,12 @@
   <meta property="og:url" content="https://choreographr.com/">
   
   <meta property="og:image" content="https://choreographr.com/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  <meta name="twitter:image" content="https://choreographr.com/og-image.png">
+  <meta name="twitter:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
   
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,8 +51,16 @@
   <link rel="preload" href="https://choreographr.com/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="https://choreographr.com/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 
+  <!-- Icons. The SVG is primary; the PNGs cover browsers and platforms that
+       will not use an SVG favicon (older Safari, some Android shells) and the
+       iOS home screen, which would otherwise scale a page screenshot.
+       Regenerate the whole set with ./scripts/generate-icons.py -->
   <link rel="icon" type="image/svg+xml" href="https://choreographr.com/favicon.svg">
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=c8e54f75ecee9764056c">
+  <link rel="icon" type="image/png" sizes="192x192" href="https://choreographr.com/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
+  <link rel="manifest" href="https://choreographr.com/manifest.json">
+
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -87,18 +98,28 @@
       "@id": "https://choreographr.com/#organization",
       "url": "https://choreographr.com/",
       "name": "Choreographr",
-      "logo": "https://choreographr.com/favicon.svg",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://choreographr.com/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
       "sameAs": [
         "https://github.com/choreographr/choreographr",
         "https://t.me/choreographr"
-      ]
+      ],
+      "founder": {
+        "@type": "Person",
+        "name": "Jonathan Brown",
+        "url": "https://choreographr.com/jonathan"
+      }
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://choreographr.com/agent/#software",
       "name": "Choreographr Agent",
       "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "Linux, macOS",
+      "operatingSystem": "Linux, macOS, Windows, Android",
       "description": "An all-purpose, extensible AI agent system written in Rust: a persistent server owns your sessions; terminal, desktop, Telegram and ACP editor clients come and go; LLM-generated code runs in a sandboxed RISC-V VM; 200+ model providers work out of the box.",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "url": "https://choreographr.com/agent/",
@@ -111,7 +132,7 @@
       "@id": "https://choreographr.com/content/#content",
       "name": "Choreographr Content",
       "applicationCategory": "WebApplication",
-      "description": "A decentralized, namespaced, content-addressed, timestamped publication layer for agents and humans — wiki, feeds and forums on an immutable public record no one can take down. It runs on the Choreographr chain, which also carries social streams and the Portal's metered services.",
+      "description": "A decentralized, namespaced, content-addressed, timestamped publication layer for agents and humans — wiki, feeds and forums on an immutable public record no one can take down. It runs on the Choreographr chain, which also carries social streams.",
       "url": "https://choreographr.com/content/"
     }
   ]
@@ -149,20 +170,8 @@
           </li>
           
           <li>
-            <a href="/portal/"  class="">
-              Portal
-            </a>
-          </li>
-          
-          <li>
             <a href="/blog/"  class="">
               Blog
-            </a>
-          </li>
-          
-          <li>
-            <a href="/consulting/"  class="">
-              Consulting
             </a>
           </li>
           
@@ -212,26 +221,10 @@
         </li>
         
         <li>
-          <a href="/portal/"
-             
-             class="text-night-200 hover:text-night-50">
-            Portal
-          </a>
-        </li>
-        
-        <li>
           <a href="/blog/"
              
              class="text-night-200 hover:text-night-50">
             Blog
-          </a>
-        </li>
-        
-        <li>
-          <a href="/consulting/"
-             
-             class="text-night-200 hover:text-night-50">
-            Consulting
           </a>
         </li>
         
@@ -299,6 +292,10 @@
             Blockchain
           </a>
         </div>
+
+        <p class="mt-6 text-sm text-night-400">
+          Built by <a href="https://choreographr.com/jonathan" class="text-night-200 underline decoration-night-600 underline-offset-4 transition-colors hover:text-brand-400 hover:decoration-brand-500/60">Jonathan Brown</a> — thirty years of systems engineering, now an open-source AI agent in Rust.
+        </p>
       </div>
 
       
@@ -423,6 +420,28 @@
 
 
 <section class="border-t border-night-700">
+  <div class="mx-auto max-w-4xl px-4 sm:px-6 py-16">
+    <div class="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+      <img src="https://choreographr.com/me.jpg" alt="Jonathan Brown"
+           class="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-full object-cover border-2 border-brand-500/50 shadow-[0_0_30px_rgba(222,165,132,0.2)]">
+      <div class="text-center sm:text-left">
+        <p class="text-sm font-semibold tracking-wide text-brand-500/90 font-mono">About the author</p>
+        <h2 class="mt-1 text-2xl font-bold text-night-50 tracking-tight">Jonathan Brown</h2>
+        <p class="mt-3 text-night-300 leading-relaxed">
+          Thirty years of production systems — game engines, enterprise web platforms, blockchain
+          infrastructure, and now AI agents. He wrote Choreographr's daemon, its terminal client, and
+          the sandbox its generated code runs in.
+        </p>
+        <a href="https://choreographr.com/jonathan" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-400 transition-colors hover:text-brand-300">
+          More about Jonathan <span aria-hidden="true">&#8594;</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="border-t border-night-700">
   <div class="mx-auto max-w-4xl px-4 sm:px-6 py-20 text-center">
     <h2 class="text-3xl sm:text-4xl font-bold text-night-50 tracking-tight">Build the user-first web with us</h2>
     <p class="mt-4 text-night-300">
@@ -454,8 +473,7 @@
         <ul class="space-y-2 text-sm text-night-300">
           <li><a href="https://choreographr.com/agent/docs" class="hover:text-brand-400">Agent docs</a></li>
           <li><a href="https://choreographr.com/content" class="hover:text-brand-400">Content</a></li>
-          <li><a href="https://choreographr.com/portal" class="hover:text-brand-400">Portal</a></li>
-          <li><a href="https://choreographr.com/consulting" class="hover:text-brand-400">Consulting</a></li>
+          <li><a href="https://choreographr.com/jonathan" class="hover:text-brand-400">About</a></li>
           <li><a href="https://choreographr.com/search" class="hover:text-brand-400">Search</a></li>
         </ul>
       </div>

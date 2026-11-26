@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate static/llms-full.txt — the full text of the site's Markdown content
-# (docs, platform, portal, blog, consulting, AI training) for LLM crawlers
+# (docs, platform, blog, about) for LLM crawlers
 # (llmstxt.org). Run at build time via `just build` (see justfile); Zola copies
 # the result into docs/.
 set -euo pipefail
@@ -45,8 +45,8 @@ weight_of() {
 > providers work out of the box. Open source, Apache-2.0.
 >
 > This file contains the complete text of the site's Markdown content — the
-> documentation, FAQ, platform, portal, blog post, consulting and AI training
-> pages — for LLM crawlers. The short index is at /llms.txt.
+> documentation, FAQ, platform, blog post and about pages — for LLM crawlers.
+> The short index is at /llms.txt.
 
 EOF
 
@@ -69,11 +69,6 @@ EOF
   strip_fm content/content.md
   echo
 
-  echo "# Portal"
-  echo
-  strip_fm content/portal.md
-  echo
-
   echo "# Blog"
   echo
   for f in content/blog/*.md; do
@@ -86,19 +81,9 @@ EOF
     echo
   done
 
-  echo "# Consulting"
+  echo "# Jonathan Brown"
   echo
-  strip_fm content/consulting.md
-  echo
-
-  echo "# AI Training — Đà Nẵng"
-  echo
-  strip_fm content/ai-training.md
-  echo
-
-  echo "# AI Coffee Meetup — Đà Nẵng & Hội An"
-  echo
-  strip_fm content/ai-coffee-meetup.md
+  strip_fm content/jonathan.md
   echo
 } > "$OUT"
 

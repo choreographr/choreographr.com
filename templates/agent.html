@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
 {% block title %}Agent — Choreographr{% endblock title %}
-{% block description %}Choreographr is an all-purpose, extensible AI agent written in Rust. One server, terminal and desktop clients, a sandboxed RISC-V VM, image generation, and 200+ model providers.{% endblock description %}
+{% block description %}Choreographr is an all-purpose, extensible AI agent written in Rust — and a strong coding agent. One server, terminal and desktop clients, a sandboxed RISC-V VM, image generation, and 200+ model providers.{% endblock description %}
 {% block og_title %}Agent — Choreographr{% endblock og_title %}
-{% block og_description %}Choreographr is an all-purpose, extensible AI agent written in Rust. One server, terminal and desktop clients, a sandboxed RISC-V VM, image generation, and 200+ model providers.{% endblock og_description %}
+{% block og_description %}Choreographr is an all-purpose, extensible AI agent written in Rust — and a strong coding agent. One server, terminal and desktop clients, a sandboxed RISC-V VM, image generation, and 200+ model providers.{% endblock og_description %}
 
 {% block extra_head %}
 <script type="application/ld+json">
@@ -12,8 +12,8 @@
   "@type": "SoftwareApplication",
   "name": "Choreographr",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Linux, macOS",
-  "description": "An all-purpose, extensible AI agent system written in Rust: a persistent server owns your sessions; terminal and desktop clients come and go; LLM-generated code runs in a sandboxed RISC-V VM; images can be generated and analyzed; and 200+ model providers work out of the box.",
+  "operatingSystem": "Linux, macOS, Windows, Android",
+  "description": "An all-purpose, extensible AI agent system written in Rust, and a strong coding agent: a persistent server owns your sessions; terminal and desktop clients come and go; LLM-generated code runs in a sandboxed RISC-V VM; images can be generated and analyzed; and 200+ model providers work out of the box.",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
   "url": "https://choreographr.com/agent/",
   "codeRepository": "https://github.com/choreographr/choreographr",
@@ -59,10 +59,10 @@
         </h1>
 
         <p class="mt-6 text-lg text-night-200 leading-relaxed max-w-xl">
-          Choreographr can run locally on your device, on another computer on your network,
-          or in the cloud. Connect from the TUI on any terminal, or the desktop GUI.
-          <strong class="text-night-50">Generate images, analyze them with vision, explore the
-          web, and run sandboxed code</strong> — all through one agent.
+          Choreographr runs locally on your device, on another computer on your network, or in
+          the cloud — from the TUI on any terminal, or the desktop GUI. Code, images, the web and
+          sandboxed execution are <strong class="text-night-50">one agent and one session</strong>,
+          not a bundle of separate tools.
         </p>
 
         <div class="mt-8 flex flex-wrap gap-3">
@@ -91,19 +91,36 @@
         </div>
       </div>
 
-      {# Terminal mockup — research then publish, the agent's loop. #}
+      {# Terminal mockup — the range: images, the web, vision. #}
       <div class="relative min-w-0">
         <div class="absolute -inset-4 bg-brand-500/10 blur-2xl rounded-3xl"></div>
         <div class="relative mockup-code bg-night-900 border border-night-600 text-sm shadow-2xl">
           <pre data-prefix="$"><code>choreo-tui</code></pre>
           <pre data-prefix=">"><code>you: generate a lighthouse at dusk, 35mm film grain</code></pre>
-          <pre data-prefix="✓"><code>choreo: (generate_image) 1536×1024 · rendered inline</code></pre>
+          <pre data-prefix="✓"><code>choreo: 1536×1024 · rendered inline</code></pre>
           <pre data-prefix=">"><code>you: render example.com and screenshot it</code></pre>
-          <pre data-prefix="✓"><code>choreo: (retrieve_webpage) full-page capture</code></pre>
+          <pre data-prefix="✓"><code>choreo: full-page capture</code></pre>
           <pre data-prefix=">"><code>you: what's in that screenshot?</code></pre>
-          <pre data-prefix="✓" class="terminal-cursor"><code>choreo: (read_image) analyzing the image…</code></pre>
+          <pre data-prefix="✓" class="terminal-cursor"><code>choreo: analyzing…</code></pre>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+{# ============================== CODING ============================== #}
+<section class="border-t border-night-700 bg-night-900/50">
+  <div class="mx-auto max-w-3xl px-4 sm:px-6 py-16">
+    <h2 class="text-3xl font-bold text-night-50 tracking-tight">A coding agent, and everything else</h2>
+    <p class="mt-4 text-night-300 leading-relaxed">
+      There is no separate coding mode and nothing to load: the file, shell and Git tools are
+      there from the first prompt. The same session that fixes a failing test will generate an
+      image, read a screenshot or drive a headless browser — and
+      <strong class="text-night-50">the sandbox means it can run what it writes</strong>.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="{{ get_url(path='/agent/docs/tools/') }}" class="btn btn-outline border-night-500 text-night-100 hover:border-brand-500 hover:text-brand-400">Tool reference</a>
+      <a href="{{ get_url(path='/agent/docs/quick-start/') }}" class="btn btn-ghost text-night-200 hover:text-brand-400">Quick start →</a>
     </div>
   </div>
 </section>
@@ -125,7 +142,7 @@
         <div class="card-body">
           <div class="text-2xl text-brand-500">🔐</div>
           <h3 class="card-title text-night-50 text-lg">Sandboxed RISC-V VM</h3>
-          <p class="text-sm text-night-300">LLM-generated code is compiled to RISC-V and executed in an isolated <span class="font-mono text-brand-300">ckb-vm</span> sandbox. A complete replacement for the shell tool — full control and observability.</p>
+          <p class="text-sm text-night-300">LLM-generated code is compiled to RISC-V and executed in an isolated <span class="font-mono text-brand-300">ckb-vm</span> sandbox — for code you would rather not run straight in your shell, with full control and observability.</p>
         </div>
       </div>
 
@@ -274,7 +291,7 @@
 
     <div class="mt-12 border border-night-700 rounded-2xl bg-night-900/60 p-4 sm:p-8 overflow-x-auto">
       <div class="min-w-[720px]">
-      <img src="{{ get_url(path='architecture.svg') }}" alt="Architecture diagram: server with TUI, GUI and server clients, model providers, and the RISC-V VM sandbox" class="w-full h-auto">
+      <img src="{{ get_url(path='architecture.svg') }}" alt="Architecture diagram: a Choreographr daemon with terminal and desktop clients, another daemon connecting as a client for session handoff, model providers, and the RISC-V VM sandbox and redb database inside it" class="w-full h-auto">
       </div>
     </div>
   </div>
@@ -398,6 +415,7 @@
       <p class="mt-4 text-night-300">Choreographr is under active development. A taste of what's planned for the agent:</p>
     </div>
     <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div class="card bg-night-900 border border-night-700"><div class="card-body"><h3 class="card-title text-night-50 text-base">👛 Built-in crypto wallet</h3><p class="text-sm text-night-300">A multi-coin wallet inside the agent, so it holds and spends its own funds — paying for inference, storage and services without you in the loop.</p></div></div>
       <div class="card bg-night-900 border border-night-700"><div class="card-body"><h3 class="card-title text-night-50 text-base">🔁 Inter-server handoff</h3><p class="text-sm text-night-300">Pass sessions between daemons over Noise TCP so work can be deployed or continued elsewhere.</p></div></div>
       <div class="card bg-night-900 border border-night-700"><div class="card-body"><h3 class="card-title text-night-50 text-base">🧩 Extensions</h3><p class="text-sm text-night-300">Hook into the server over a local socket to expose new tools and plugins.</p></div></div>
       <div class="card bg-night-900 border border-night-700"><div class="card-body"><h3 class="card-title text-night-50 text-base">⏰ Cron</h3><p class="text-sm text-night-300">Run programs automatically at designated times.</p></div></div>
