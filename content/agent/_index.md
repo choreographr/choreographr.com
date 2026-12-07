@@ -71,7 +71,9 @@ Other capabilities:
   request the daemon would build and flags reasoning-echo risks.
 - Terminal client: `choreo-tui` offers guided first-run setup, an inline command
   palette, shell-style readline keybindings, per-session pin/archive, inline
-  images, and terminal integration (window title and program status).
+  images, a Help modal, terminal/host detection with a Terminal page that
+  explains capability gaps, and terminal integration (window title, program
+  status, rich clipboard).
 
 Security model: the server starts locked; credentials are decrypted only in
 memory; the local socket and on-disk secrets are owner-only; remote connections

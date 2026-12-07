@@ -1,16 +1,18 @@
 +++
 title = "Installation"
-description = "Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a Windows zip, cargo-binstall, or a Cargo build."
+description = "Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a FreeBSD tarball and rc.d service, a Windows zip, cargo-binstall, or a Cargo build."
 weight = 1
 +++
 
 Every release ships **two prebuilt binaries** — `choreographr` (the daemon)
 and `choreo-tui` (the terminal client) — for **Linux (x86_64 and arm64)**,
-**macOS (Apple Silicon and Intel)**, **Windows (x86_64, experimental)**, and
-**Android (Termux)**. All install
-routes below use these
+**macOS (Apple Silicon and Intel)**, **FreeBSD (x86_64)**, **Windows
+(x86_64)**, and **Android (Termux, arm64)**. All install routes below use these
 binaries except the Cargo source build; none of them need a Rust toolchain at
 install time.
+
+(`choreo-im` and `choreo-acp` ship only as source builds — `cargo build -p
+choreo-im` — and `choreo-mcp` is a library-only crate with no binary.)
 
 ## macOS
 
@@ -94,6 +96,35 @@ sudo cp choreographr choreo-tui /usr/local/bin/
 
 On arm64, fetch `choreographr-0.2.4-aarch64-unknown-linux-musl.tar.gz` instead.
 
+## FreeBSD (x86_64)
+
+The `x86_64-unknown-freebsd` tarball is a native build against the FreeBSD base
+system — clang and the base linker, no musl. [Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz) it, or run:
+
+```bash
+curl -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz
+tar xzf choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz
+sudo cp choreographr choreo-tui /usr/local/bin/
+```
+
+The tarball also carries `choreographr.rc`. The daemon is a per-user agent that
+writes its socket and database under the running user's state and config dirs,
+so running it as a **system** service means running it as an unprivileged user
+with an explicit `--base-dir` — never as root, and never against the caller's
+`$HOME`:
+
+```bash
+sudo pw useradd choreographr -d /var/db/choreographr -m -s /usr/sbin/nologin
+sudo install -d -o choreographr -g choreographr /var/db/choreographr
+sudo install -m 0755 choreographr.rc /usr/local/etc/rc.d/choreographr
+sudo sysrc choreographr_enable=YES
+sudo service choreographr start
+```
+
+The script is **installed but never auto-enabled** — the `sysrc` line is the
+opt-in. `choreographr_user`, `choreographr_command`, `choreographr_base_dir`,
+and `choreographr_flags` can be overridden in `/etc/rc.conf`.
+
 ## Android (Termux)
 
 The daemon and TUI ship for **Termux on Android 10+** as a Termux-native
@@ -113,10 +144,9 @@ shipped binaries on your `PATH`. [Download](https://github.com/choreographr/chor
 `x86_64-pc-windows-msvc` zip, unzip it, and add the extracted `choreographr.exe`
 and `choreo-tui.exe` to your `PATH`.
 
-The Windows build is **experimental**: it is built and smoke-tested by CI and
-published with every release next to the other assets, but it gets less real-world
-use than the Linux and macOS builds. Bugs are welcome on the
-[issue tracker](https://github.com/choreographr/choreographr/issues).
+The Windows build is built and smoke-tested by CI and published with every
+release next to the other assets, under the same combined `SHA256SUMS`. Bugs are
+welcome on the [issue tracker](https://github.com/choreographr/choreographr/issues).
 
 ## Any platform — cargo-binstall
 
@@ -144,7 +174,7 @@ cargo install choreographr choreo-tui --locked
 This builds the daemon and the terminal client from crates.io.
 
 Requirements: a [Rust toolchain](https://rustup.rs/) — minimum supported Rust
-version (MSRV) is **1.99.0** — and a **Zig** toolchain on your `PATH`.
+version (MSRV) is **1.100.0** — and **Zig 0.17.1 or newer** on your `PATH`.
 Zig compiles the [`zlob`](https://crates.io/crates/zlob) crate, a
 SIMD-accelerated globbing and file-walking library that powers the agent's
 `find`, `grep`, and related file tools; its build script compiles Zig source

@@ -51,7 +51,7 @@ auto-binds immediately — a fresh daemon is never a dead end.
 | Item | Location |
 |---|---|
 | Transport secret key | `~/.config/choreographr/transport.sec` |
-| Transport public key | `~/.config/choreographr/transport.pub` |
+| Transport public key | derived from `transport.sec` on load — no file on disk; print it with `choreographr pubkey` |
 | Encrypted credentials | `redb` database (`~/.local/share/choreographr/state.redb`) |
 | Keystore unlock key | stored in the daemon's keystore (see [Lock / unlock flow](#lock-unlock-flow)) |
 | Pinned servers | `~/.config/choreographr/known_servers.toml` |
@@ -79,7 +79,9 @@ neither collide nor share a parent.
 The `redb` store (plaintext transcripts and tool output), `known_servers.toml`
 (the per-daemon private unlock keys), and the log files are owner-only too, and
 the policy lives in one place (`choreo_shared::perm`) instead of three drifting
-copies. Two hardening details matter:
+copies. The transport **public** key is not a file at all: it is derived from
+`transport.sec` on every load, so a stale or truncated copy cannot exist to be
+pinned against. Two hardening details matter:
 
 - `known_servers.toml` is opened `O_NOFOLLOW` and owner-checked **before** it is
   parsed. A `pubkey` pin steers the next Noise IK handshake, so a planted file
@@ -90,10 +92,11 @@ copies. Two hardening details matter:
   swap the socket and store files. Private modes are applied through an
   `O_NOFOLLOW` directory descriptor (`fchmod`), not a path chmod.
 
-Logs are written as a pid-keyed file per binary, pruned **by age** (one week)
-rather than by count, and they never contain payloads: prompts, model output,
-tool arguments and results, and credentials are logged as ids, kinds, lengths,
-and counts instead.
+Logs are written as a pid-keyed file per binary, created owner-only (`0600`)
+through one shared opener that refuses to follow a symlink, and pruned **by
+age** (one week) rather than by count. They never contain payloads: prompts,
+model output, tool arguments and results, and credentials are logged as ids,
+kinds, lengths, and counts instead.
 
 ## Client trust & access control
 

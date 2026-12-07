@@ -32,14 +32,14 @@ OpenRouter. Native EVM and Substrate/Polkadot blockchain tools are built in.
 - Native EVM + Polkadot/Substrate blockchain tools
 - Persistent session-scoped database (redb)
 - Written in Rust; Apache-2.0; runs locally or in the cloud
-- Prebuilt binaries for Linux (x86-64, arm64), macOS (Apple Silicon, Intel), Windows (x86-64, experimental) and Android Termux
+- Prebuilt binaries for Linux (x86-64, arm64), macOS (Apple Silicon, Intel), FreeBSD (x86-64), Windows (x86-64) and Android Termux
 
 ## Important pages
 
 - [Home](https://choreographr.com/): overview, features, and comparison table
 - [Content](https://choreographr.com/content/): the decentralized publication layer — content-addressed, timestamped, rebuilt from Acuity
 - [Quick start](https://choreographr.com/agent/docs/quick-start/): first conversation in minutes
-- [Installation](https://choreographr.com/agent/docs/installation/): Homebrew, .deb/.rpm, tarball, Windows zip, Cargo
+- [Installation](https://choreographr.com/agent/docs/installation/): Homebrew, .deb/.rpm, tarball, FreeBSD rc.d, Windows zip, Cargo
 - [Jonathan Brown](https://choreographr.com/jonathan/): the author — thirty years of production systems across games, enterprise web, blockchain and AI agents
 - [Documentation](https://choreographr.com/agent/docs/): full agent documentation index
 - [FAQ](https://choreographr.com/agent/docs/faq/): frequently asked questions
@@ -58,6 +58,6 @@ available as Markdown at
 ## Notes
 
 - License: Apache-2.0
-- Minimum supported Rust version: 1.99
+- Minimum supported Rust version: 1.100
 - Current release: v0.2.4 (early preview)
 - Community: [GitHub](https://github.com/choreographr/choreographr), [Telegram](https://t.me/choreographr)

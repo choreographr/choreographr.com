@@ -75,7 +75,9 @@ serially to preserve ordering.
 
 ## Workspace topology
 
-Nineteen crates in a single Cargo workspace (resolver = "3"). The two
+Twenty crates in a single Cargo workspace (resolver = "3") — nineteen member
+crates plus the workspace-root `choreographr` package, which declares only the
+daemon binary. The two
 foundational crates — `choreo-proto` (the wire format) and `choreo-keystore`
 (credentials) — have no workspace dependencies; `choreo-transport` builds on
 `choreo-proto`, and `choreo-client-core` and the daemon sit on top, with the
@@ -84,6 +86,7 @@ clients and bridges (`choreo-tui`, `choreo-gui`, `choreo-im`, `choreo-acp`,
 
 | Crate | Description |
 |---|---|
+| `choreographr` | Workspace root — declares only the daemon binary, selected by `default-run`; `default-members` keeps a bare `cargo build` producing daemon + TUI |
 | `choreo-daemon` | The core engine — binary `choreographr`. Unix socket server that validates credentials, manages persistent sessions (with sub-sessions and working directories), runs requests with a tool-call loop, and streams responses. Daemon-to-daemon session hand-off is planned but not yet implemented |
 | `choreo-ai-protocols` | Provider protocols — OpenAI-compatible, Anthropic Messages, and Google Gemini clients, the `ProviderClient` trait, the image-generation adapters, and the provider catalog (200+ providers) |
 | `choreo-blockchain` | Blockchain tools — EVM (alloy) and Substrate/Polkadot (subxt) read-only queries plus the tokio sidecar runtime they run on; pulled in by the daemon's `blockchain` feature (off by default) |
@@ -93,7 +96,7 @@ clients and bridges (`choreo-tui`, `choreo-gui`, `choreo-im`, `choreo-acp`,
 | `choreo-shared` | Shared binary-facing helpers — the release name, clap styles, and the unified `-v`/`-q` logging policy every CLI crate uses |
 | `choreo-proto` | Framed binary protocol (MessagePack + length prefix) shared between clients and daemon |
 | `choreo-keystore` | X25519 keypair + ECDH/AES-256-GCM crypto library for encrypted credentials, the per-daemon keystore binding, and shared config paths |
-| `choreo-transport` | Noise encrypted transport over TCP (IK + XX first-contact) with message fragmentation and per-chunk locking |
+| `choreo-transport` | Noise encrypted transport over TCP (IK + XX first-contact) with message fragmentation and per-chunk locking; sends and reads are deadline-bounded, and the read bounds fire on **no progress** rather than on elapsed time, so an idle but healthy connection is never cut. The handshake pattern is mixed into the Noise prologue (with a domain-separation tag), so both ends must agree on the mode and an intermediary rewriting the unauthenticated preamble fails the handshake instead of steering the connection onto another pattern |
 | `choreo-sockreg` | Live-socket registry — tracks provider connections (by fd) so the daemon can force-close a wedged reader on cancel or sleep, plus TCP keepalive tuning |
 | `choreo-power-events` | Platform suspend/resume notifications (Linux logind / macOS IORegisterForSystemPower) delivered as channel events |
 | `choreo-tui` | Full-screen terminal UI client (ratatui + crossterm) |
@@ -119,7 +122,17 @@ daemon-owned `pinned`/`archived` flags (v8) broadcast to every client, and live
 MCP config reload and trust queries (`McpReload`/`McpTrust*`, v9) let a running
 daemon pick up `mcp.json` edits without a restart. Session history is
 compressed with zstd (schema 1→2 migration) so long-running sessions stay
-compact on disk.
+compact on disk. On disk the redb store is compacted at **every daemon
+start** (`CompactionMode::Maximum`), which reclaims a deleted session's space
+and purges its tombstones; a settled store makes the pass a no-op, and a
+storage failure during it fails startup rather than handing the daemon a
+latched handle.
+
+The server's Noise public key is derived from `transport.sec` on each load
+instead of being cached in a `transport.pub` file, so a stale or truncated copy
+cannot exist. `choreographr pubkey` prints it as a single base64 line for
+enrolling a client (`choreographr acl-add <pubkey>`) or checking a
+`known_servers.toml` pin, and the daemon logs it once at startup.
 
 ## Vision & browsing
 

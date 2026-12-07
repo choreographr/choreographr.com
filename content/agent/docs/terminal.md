@@ -8,7 +8,9 @@ weight = 5
 Unix socket — or over TCP with a Noise handshake (`--tcp-addr` / `--server-pk`;
 IK when the server's key is pinned, XX on first contact) — and renders your
 sessions in a full-screen UI. If no local daemon is reachable it **starts one
-automatically** (see the [quick start](@/agent/docs/quick-start.md)). It is
+automatically** (see the [quick start](@/agent/docs/quick-start.md)), and
+`--attach <id>` opens one specific session instead of the picker, which is what
+makes the client resumable from a multiplexer or a workspace manager. It is
 entirely event driven and runs fullscreen: the terminal updates the moment a
 keystroke or network event arrives, with no maximum framerate. Scrolling and
 streaming are O(1), so history stays smooth even on very long sessions.
@@ -111,14 +113,46 @@ keystrokes and type it into your prompt.
   without OSC 52 silently ignores the sequence. Because OSC 52 cannot be
   chunked, the plain write goes out only for a selection up to 128 KiB, and a
   selection over 1 MiB is refused with a "too large to copy" status — a UI-loop
-  latency guard rather than a terminal limit. The richer Kitty clipboard
-  protocol (plain text plus an HTML flavor) is not used yet: it answers every
-  write with a `status=` reply the client cannot consume without it landing in
-  the prompt.
+  latency guard rather than a terminal limit.
+- **Rich clipboard** (OSC 5522) — right after the OSC 52 write, the selection is
+  offered again through the Kitty clipboard protocol as `text/plain` **and** a
+  `text/html` rendering, so a paste into a document, chat box, or issue tracker
+  keeps its line breaks, indentation, and table alignment. A terminal that does
+  not implement OSC 5522 ignores the unknown sequence and keeps the plain-text
+  result, so no capability probe is needed: the write half of the protocol
+  expects no reply, and the client never emits a sequence that does.
 
 The OSC 2 title and the OSC 7501 `title` / `msg` fields are stripped of control
 characters and bidirectional-formatting overrides and capped to the protocol's
 limits, so an LLM-derived session title cannot spoof or reorder them.
+
+## Detecting the terminal
+
+At startup the client identifies the terminal it is running in, the multiplexer
+or workspace manager hosting the pane, and the image protocol it actually
+negotiated, and records all of it in the TUI log.
+
+`Alt+T` (or `/terminal`) opens a read-only **Terminal page** summarising what
+was negotiated — identity, host layer, image protocol, and every
+escape-sequence feature that is **missing**, with the fix for each, per terminal
+and per platform. When the detected terminal or its host layer costs the client
+something it uses — clipboard copy, images, atomic frames, frame-accurate keys —
+the welcome panel names the gap and the terminals that close it, including the
+macOS "Option as Alt" setting. Advice is deliberately withheld when the
+terminal is unrecognised, when a multiplexer owns the pane, or when a workspace
+manager does. Inside a workspace manager, a feature that layer implements
+itself reads **supported (host)** rather than unknown, because a hosted pane
+cannot identify the terminal underneath it.
+
+## Reporting to a workspace manager
+
+Inside a terminal workspace manager that exposes a pane-reporting API, the
+client reports the attached session's state — `working`, `blocked`, or `idle` —
+together with a resume command, so the host can show that a session needs
+attention and bring it back after a restart. Reporting is **opt-in by
+environment**, sends only the state word and an already-sanitised one-line
+status, and never blocks the UI. The resume command names the session, so
+`choreo-tui --attach <id>` reopens exactly what was being shown.
 
 ## Input & keybindings
 
@@ -130,8 +164,11 @@ parser never disagree.
 
 Command shortcuts use `Alt+` (the `Ctrl+<letter>` space is reserved for
 editing): `Alt+A` accounts, `Alt+S` sessions, `Alt+M` models, `Alt+R`
-reasoning, `Alt+H` help, `Alt+Q` quit, `Alt+Up`/`Alt+Down` undo/redo, and
-`Alt+Enter` continue.
+reasoning, `Alt+H` help, `Alt+T` the Terminal page, `Alt+Q` quit,
+`Alt+Up`/`Alt+Down` undo/redo, `Alt+Shift+R` collapse or expand every reasoning
+section, and `Alt+Enter` continue. On macOS these are labelled with the glyph
+the keyboard actually carries — `⌥M`, not `Alt+M` — and a combination composes
+sensibly (`Ctrl+⌥M`).
 
 Every text field honours shell-style **readline editing keys**:
 `Ctrl+A`/`Ctrl+E` (start/end of line), `Ctrl+B`/`Ctrl+F` (one char),
@@ -145,7 +182,13 @@ Every text field honours shell-style **readline editing keys**:
 - `Alt+A` — accounts page: add, remove, and select AI provider accounts
 - `Alt+M` — model selector
 - `Alt+R` — cycle the reasoning effort
-- `Alt+H` — toggle the keybinding help overlay
+- `Alt+Shift+R` — collapse every reasoning section, or expand them again
+  (`/reasoning-toggle`); the rule is "open if all closed, close otherwise", and a
+  turn that has already answered never reopens
+- `Alt+T` — the Terminal page: what was negotiated and what is missing
+- `Alt+H` — the **Help modal**: every shortcut in one read-only popup, grouped
+  by turn control, navigation, editing, and slash commands (`/help` opens it too;
+  `Esc` or `Alt+H` closes it)
 - `Alt+Q` — quit the client
 
 Inside the session manager, `Tab` toggles between the live and archived lists,

@@ -18,12 +18,20 @@ names must be lowercase alphanumeric with hyphens or underscores
 (`[a-z0-9_-]`). Each session may have its own account, set via
 `/account <name>`; there is no global default account.
 
-Switching a session's account also **resets its model**. The daemon clears the
-model-dependent session metadata when the account identity changes and the TUI
-holds you in a mandatory model-selection flow until the new model is confirmed,
-so a session never keeps running on a model the new account may not offer — and
-the model list is fetched only once the new account is the active one, instead
-of for the account being replaced.
+Switching a session's account is a **staged, atomic choice**. Choosing an
+account on the accounts page runs a five-step flow: the daemon reports what the
+candidate account offers, the model picker opens on the daemon's suggested
+model, that model's reasoning levels are fetched and shown in their own dialog,
+and only then is the whole choice — account, model, and reasoning effort —
+written in a single `SetSessionChoice` call. `Esc` at any point sends nothing,
+so a session can never hold an account without a model, a model without an
+effort, or an effort the model does not support.
+
+Changing an account outside the flow (editing `accounts.toml`, removing one)
+invalidates the cached provider client of every session bound to it and
+refreshes the session's recorded provider slug, so slug-keyed facts such as the
+context window and reasoning capability stay exact instead of going stale until
+the next request.
 
 ```toml
 [[account]]
@@ -115,6 +123,15 @@ Choreographr supports **200+ providers** across three wire protocols:
 The provider/model catalog is built from **[models.dev](https://models.dev)**
 plus policy overlays that supply everything models.dev can't express. Adding a
 new OpenAI-compatible provider needs no client code.
+
+A resold offering can name the models.dev record it is a resale of
+(`canonical_model_id`), so a provider whose own entry lists no limits still
+reports the underlying model's real **context window** and output ceiling
+instead of showing them as unknown. The link is followed one hop and parsed
+strictly — never inferred from a matching model string or a stripped prefix,
+because a resold offering may carry different limits. Everything a route
+decides (protocol, endpoint, auth, max-tokens field, reasoning pass-back,
+modality gates) is still matched on the wire id exactly.
 
 ### Catalog overlays
 

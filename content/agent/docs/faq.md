@@ -49,11 +49,11 @@ a = "Yes — Apache-2.0."
 
 [[extra.faq]]
 q = "What's the minimum supported Rust version?"
-a = "1.99.0."
+a = "1.100.0."
 
 [[extra.faq]]
 q = "What else do I need to build it?"
-a = "A **Zig** toolchain in addition to Rust. The [`zlob`](https://crates.io/crates/zlob) dependency — a fast globbing and file-walking library written in Zig — is compiled from Zig source at build time, so `zig` must be on your `PATH`. Choreographr uses zlob for the glob matching and gitignore-aware walking behind the `find` and `grep` tools."
+a = "A **Zig** toolchain, **0.17.1 or newer**, in addition to Rust. The [`zlob`](https://crates.io/crates/zlob) dependency — a fast globbing and file-walking library written in Zig — is compiled from Zig source at build time, so `zig` must be on your `PATH`. Choreographr uses zlob for the glob matching and gitignore-aware walking behind the `find` and `grep` tools."
 
 [[extra.faq]]
 q = "How is Choreographr different from other agents?"

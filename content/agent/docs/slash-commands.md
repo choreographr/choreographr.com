@@ -46,6 +46,7 @@ key with `c`, or start the new-account wizard with `n`.
 | `/reasoning` | Cycle the reasoning effort |
 | `/reasoning list` | List the available reasoning levels |
 | `/reasoning <level>` | Set reasoning effort (e.g. `off`, `low`, `medium`, `high`, `on`, `xhigh`, `max`) |
+| `/reasoning-toggle` | Expand or collapse every turn's reasoning section at once (same as `Alt+Shift+R`) |
 
 ## Access control
 
@@ -94,6 +95,8 @@ configured.
 
 | Command | Description |
 |---|---|
+| `/help` | Open the keyboard-shortcut Help modal (same as `Alt+H`) |
+| `/terminal` | Show terminal capabilities and setup advice (same as `Alt+T`) |
 | `/quit` | Exit the TUI |
 
 Any other input is sent to the attached session as a prompt. In `choreo-tui`,
@@ -111,7 +114,9 @@ readline editing keys.
 | `Alt+S` | Session manager |
 | `Alt+M` | Model selector |
 | `Alt+R` | Cycle reasoning effort |
-| `Alt+H` | Toggle the keybinding help overlay |
+| `Alt+Shift+R` | Expand or collapse every reasoning section |
+| `Alt+T` | Terminal page: capabilities and setup advice |
+| `Alt+H` | Help modal |
 | `Alt+Up` / `Alt+Down` | Undo / redo |
 | `Alt+Enter` | Continue |
 | `Alt+Q` | Quit |

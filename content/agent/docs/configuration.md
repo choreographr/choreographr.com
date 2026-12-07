@@ -67,8 +67,10 @@ pinned server key).
 The machine's transport keys and trust state live in the config directory:
 
 - `transport.sec` — the Noise IK static secret key (32-byte X25519)
-- `transport.pub` — the matching static public key; peers identify this machine
-  by it, and `choreographr fingerprint` renders it
+- the matching static **public** key is derived from it on load — there is no
+  `transport.pub` file — and `choreographr pubkey` prints it as one base64 line
+  (the daemon also logs it once at startup) for pinning or enrolling a client;
+  `choreographr fingerprint` renders a readable form
 - `known_servers.toml` — pinned server fingerprints for remote connections
 - `authorized_clients.toml` — the daemon's client allow-list
 - `mcp.json` — daemon-wide MCP servers (see the [tools reference](@/agent/docs/tools/_index.md)); a project's `.mcp.json` is gated behind trust stored in `trust.toml`
