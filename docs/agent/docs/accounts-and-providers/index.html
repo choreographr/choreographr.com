@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=5b4e7a7f24605215c63e">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -481,12 +481,19 @@ account (choose a provider, name it, and paste its API credential). See the
 names must be lowercase alphanumeric with hyphens or underscores
 (<code>[a-z0-9_-]</code>). Each session may have its own account, set via
 <code>/account &lt;name&gt;</code>; there is no global default account.</p>
-<p>Switching a session's account also <strong>resets its model</strong>. The daemon clears the
-model-dependent session metadata when the account identity changes and the TUI
-holds you in a mandatory model-selection flow until the new model is confirmed,
-so a session never keeps running on a model the new account may not offer — and
-the model list is fetched only once the new account is the active one, instead
-of for the account being replaced.</p>
+<p>Switching a session's account is a <strong>staged, atomic choice</strong>. Choosing an
+account on the accounts page runs a five-step flow: the daemon reports what the
+candidate account offers, the model picker opens on the daemon's suggested
+model, that model's reasoning levels are fetched and shown in their own dialog,
+and only then is the whole choice — account, model, and reasoning effort —
+written in a single <code>SetSessionChoice</code> call. <code>Esc</code> at any point sends nothing,
+so a session can never hold an account without a model, a model without an
+effort, or an effort the model does not support.</p>
+<p>Changing an account outside the flow (editing <code>accounts.toml</code>, removing one)
+invalidates the cached provider client of every session bound to it and
+refreshes the session's recorded provider slug, so slug-keyed facts such as the
+context window and reasoning capability stay exact instead of going stale until
+the next request.</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="toml"><span class="giallo-l"><span style="color: #9399B2;">[[</span><span>account</span><span style="color: #9399B2;">]]</span></span>
 <span class="giallo-l"><span>name</span><span style="color: #94E2D5;"> =</span><span style="color: #A6E3A1;"> &quot;main&quot;</span></span>
 <span class="giallo-l"><span>provider</span><span style="color: #94E2D5;"> =</span><span style="color: #A6E3A1;"> &quot;openai&quot;</span></span>
@@ -569,6 +576,14 @@ Code, and more.</li>
 <p>The provider/model catalog is built from <strong><a rel="noopener external" target="_blank" href="https://models.dev">models.dev</a></strong>
 plus policy overlays that supply everything models.dev can't express. Adding a
 new OpenAI-compatible provider needs no client code.</p>
+<p>A resold offering can name the models.dev record it is a resale of
+(<code>canonical_model_id</code>), so a provider whose own entry lists no limits still
+reports the underlying model's real <strong>context window</strong> and output ceiling
+instead of showing them as unknown. The link is followed one hop and parsed
+strictly — never inferred from a matching model string or a stripped prefix,
+because a resold offering may carry different limits. Everything a route
+decides (protocol, endpoint, auth, max-tokens field, reasoning pass-back,
+modality gates) is still matched on the wire id exactly.</p>
 <h3 id="catalog-overlays">Catalog overlays
 <a class="zola-anchor" href="#catalog-overlays" aria-label="Anchor link for: catalog-overlays">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

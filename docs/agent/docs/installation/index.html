@@ -10,7 +10,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Installation — Choreographr</title>
-  <meta name="description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a Windows zip, cargo-binstall, or a Cargo build.">
+  <meta name="description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a FreeBSD tarball and rc.d service, a Windows zip, cargo-binstall, or a Cargo build.">
   <meta name="theme-color" content="#06080b">
 
   
@@ -24,7 +24,7 @@
   <meta property="og:site_name" content="Choreographr">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Installation — Choreographr">
-  <meta property="og:description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a Windows zip, cargo-binstall, or a Cargo build.">
+  <meta property="og:description" content="Install Choreographr with Homebrew, a .deb or .rpm, a manual tarball download, a FreeBSD tarball and rc.d service, a Windows zip, cargo-binstall, or a Cargo build.">
   <meta property="og:url" content="https://choreographr.com/agent/docs/installation/">
   
   <meta property="og:image" content="https://choreographr.com/og-image.png">
@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=5b4e7a7f24605215c63e">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -469,11 +469,11 @@
       </div>
       <p>Every release ships <strong>two prebuilt binaries</strong> — <code>choreographr</code> (the daemon)
 and <code>choreo-tui</code> (the terminal client) — for <strong>Linux (x86_64 and arm64)</strong>,
-<strong>macOS (Apple Silicon and Intel)</strong>, <strong>Windows (x86_64, experimental)</strong>, and
-<strong>Android (Termux)</strong>. All install
-routes below use these
+<strong>macOS (Apple Silicon and Intel)</strong>, <strong>FreeBSD (x86_64)</strong>, <strong>Windows
+(x86_64)</strong>, and <strong>Android (Termux, arm64)</strong>. All install routes below use these
 binaries except the Cargo source build; none of them need a Rust toolchain at
 install time.</p>
+<p>(<code>choreo-im</code> and <code>choreo-acp</code> ship only as source builds — <code>cargo build -p choreo-im</code> — and <code>choreo-mcp</code> is a library-only crate with no binary.)</p>
 <h2 id="macos">macOS
 <a class="zola-anchor" href="#macos" aria-label="Anchor link for: macos">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -543,6 +543,29 @@ any Linux distribution regardless of glibc version. <a rel="noopener external" t
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">tar</span><span style="color: #A6E3A1;"> xzf choreographr-0.2.4-x86_64-unknown-linux-musl.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> cp choreographr choreo-tui /usr/local/bin/</span></span></code></pre>
 <p>On arm64, fetch <code>choreographr-0.2.4-aarch64-unknown-linux-musl.tar.gz</code> instead.</p>
+<h2 id="freebsd-x86-64">FreeBSD (x86_64)
+<a class="zola-anchor" href="#freebsd-x86-64" aria-label="Anchor link for: freebsd-x86-64">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The <code>x86_64-unknown-freebsd</code> tarball is a native build against the FreeBSD base
+system — clang and the base linker, no musl. <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz">Download</a> it, or run:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">tar</span><span style="color: #A6E3A1;"> xzf choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> cp choreographr choreo-tui /usr/local/bin/</span></span></code></pre>
+<p>The tarball also carries <code>choreographr.rc</code>. The daemon is a per-user agent that
+writes its socket and database under the running user's state and config dirs,
+so running it as a <strong>system</strong> service means running it as an unprivileged user
+with an explicit <code>--base-dir</code> — never as root, and never against the caller's
+<code>$HOME</code>:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> pw useradd choreographr -d /var/db/choreographr -m -s /usr/sbin/nologin</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> install -d -o choreographr -g choreographr /var/db/choreographr</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> install -m</span><span style="color: #FAB387;"> 0755</span><span style="color: #A6E3A1;"> choreographr.rc /usr/local/etc/rc.d/choreographr</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> sysrc choreographr_enable=YES</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> service choreographr start</span></span></code></pre>
+<p>The script is <strong>installed but never auto-enabled</strong> — the <code>sysrc</code> line is the
+opt-in. <code>choreographr_user</code>, <code>choreographr_command</code>, <code>choreographr_base_dir</code>,
+and <code>choreographr_flags</code> can be overridden in <code>/etc/rc.conf</code>.</p>
 <h2 id="android-termux">Android (Termux)
 <a class="zola-anchor" href="#android-termux" aria-label="Anchor link for: android-termux">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -562,10 +585,9 @@ any Linux distribution regardless of glibc version. <a rel="noopener external" t
 shipped binaries on your <code>PATH</code>. <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-pc-windows-msvc.zip">Download</a> the
 <code>x86_64-pc-windows-msvc</code> zip, unzip it, and add the extracted <code>choreographr.exe</code>
 and <code>choreo-tui.exe</code> to your <code>PATH</code>.</p>
-<p>The Windows build is <strong>experimental</strong>: it is built and smoke-tested by CI and
-published with every release next to the other assets, but it gets less real-world
-use than the Linux and macOS builds. Bugs are welcome on the
-<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/issues">issue tracker</a>.</p>
+<p>The Windows build is built and smoke-tested by CI and published with every
+release next to the other assets, under the same combined <code>SHA256SUMS</code>. Bugs are
+welcome on the <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/issues">issue tracker</a>.</p>
 <h2 id="any-platform-cargo-binstall">Any platform — cargo-binstall
 <a class="zola-anchor" href="#any-platform-cargo-binstall" aria-label="Anchor link for: any-platform-cargo-binstall">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -589,7 +611,7 @@ binary that crate provides.</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> install choreographr choreo-tui --locked</span></span></code></pre>
 <p>This builds the daemon and the terminal client from crates.io.</p>
 <p>Requirements: a <a rel="noopener external" target="_blank" href="https://rustup.rs/">Rust toolchain</a> — minimum supported Rust
-version (MSRV) is <strong>1.99.0</strong> — and a <strong>Zig</strong> toolchain on your <code>PATH</code>.
+version (MSRV) is <strong>1.100.0</strong> — and <strong>Zig 0.17.1 or newer</strong> on your <code>PATH</code>.
 Zig compiles the <a rel="noopener external" target="_blank" href="https://crates.io/crates/zlob"><code>zlob</code></a> crate, a
 SIMD-accelerated globbing and file-walking library that powers the agent's
 <code>find</code>, <code>grep</code>, and related file tools; its build script compiles Zig source

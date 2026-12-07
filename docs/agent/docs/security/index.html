@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=5b4e7a7f24605215c63e">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -517,7 +517,7 @@ mode when it is not (see <a href="https://choreographr.com/agent/docs/security/#
 </h2>
 <table><thead><tr><th>Item</th><th>Location</th></tr></thead><tbody>
 <tr><td>Transport secret key</td><td><code>~/.config/choreographr/transport.sec</code></td></tr>
-<tr><td>Transport public key</td><td><code>~/.config/choreographr/transport.pub</code></td></tr>
+<tr><td>Transport public key</td><td>derived from <code>transport.sec</code> on load — no file on disk; print it with <code>choreographr pubkey</code></td></tr>
 <tr><td>Encrypted credentials</td><td><code>redb</code> database (<code>~/.local/share/choreographr/state.redb</code>)</td></tr>
 <tr><td>Keystore unlock key</td><td>stored in the daemon's keystore (see <a href="https://choreographr.com/agent/docs/security/#lock-unlock-flow">Lock / unlock flow</a>)</td></tr>
 <tr><td>Pinned servers</td><td><code>~/.config/choreographr/known_servers.toml</code></td></tr>
@@ -545,7 +545,9 @@ neither collide nor share a parent.</p>
 <p>The <code>redb</code> store (plaintext transcripts and tool output), <code>known_servers.toml</code>
 (the per-daemon private unlock keys), and the log files are owner-only too, and
 the policy lives in one place (<code>choreo_shared::perm</code>) instead of three drifting
-copies. Two hardening details matter:</p>
+copies. The transport <strong>public</strong> key is not a file at all: it is derived from
+<code>transport.sec</code> on every load, so a stale or truncated copy cannot exist to be
+pinned against. Two hardening details matter:</p>
 <ul>
 <li><code>known_servers.toml</code> is opened <code>O_NOFOLLOW</code> and owner-checked <strong>before</strong> it is
 parsed. A <code>pubkey</code> pin steers the next Noise IK handshake, so a planted file
@@ -556,10 +558,11 @@ about and used anyway — a foreign-owned directory lets that user enumerate or
 swap the socket and store files. Private modes are applied through an
 <code>O_NOFOLLOW</code> directory descriptor (<code>fchmod</code>), not a path chmod.</li>
 </ul>
-<p>Logs are written as a pid-keyed file per binary, pruned <strong>by age</strong> (one week)
-rather than by count, and they never contain payloads: prompts, model output,
-tool arguments and results, and credentials are logged as ids, kinds, lengths,
-and counts instead.</p>
+<p>Logs are written as a pid-keyed file per binary, created owner-only (<code>0600</code>)
+through one shared opener that refuses to follow a symlink, and pruned <strong>by
+age</strong> (one week) rather than by count. They never contain payloads: prompts,
+model output, tool arguments and results, and credentials are logged as ids,
+kinds, lengths, and counts instead.</p>
 <h2 id="client-trust-access-control">Client trust &amp; access control
 <a class="zola-anchor" href="#client-trust-access-control" aria-label="Anchor link for: client-trust-access-control">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

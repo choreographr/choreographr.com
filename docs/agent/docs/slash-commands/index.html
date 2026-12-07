@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=5b4e7a7f24605215c63e">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -512,6 +512,7 @@ key with <code>c</code>, or start the new-account wizard with <code>n</code>.</p
 <tr><td><code>/reasoning</code></td><td>Cycle the reasoning effort</td></tr>
 <tr><td><code>/reasoning list</code></td><td>List the available reasoning levels</td></tr>
 <tr><td><code>/reasoning &lt;level&gt;</code></td><td>Set reasoning effort (e.g. <code>off</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>on</code>, <code>xhigh</code>, <code>max</code>)</td></tr>
+<tr><td><code>/reasoning-toggle</code></td><td>Expand or collapse every turn's reasoning section at once (same as <code>Alt+Shift+R</code>)</td></tr>
 </tbody></table>
 <h2 id="access-control">Access control
 <a class="zola-anchor" href="#access-control" aria-label="Anchor link for: access-control">
@@ -568,6 +569,8 @@ configured.</p>
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>/help</code></td><td>Open the keyboard-shortcut Help modal (same as <code>Alt+H</code>)</td></tr>
+<tr><td><code>/terminal</code></td><td>Show terminal capabilities and setup advice (same as <code>Alt+T</code>)</td></tr>
 <tr><td><code>/quit</code></td><td>Exit the TUI</td></tr>
 </tbody></table>
 <p>Any other input is sent to the attached session as a prompt. In <code>choreo-tui</code>,
@@ -585,7 +588,9 @@ readline editing keys.</p>
 <tr><td><code>Alt+S</code></td><td>Session manager</td></tr>
 <tr><td><code>Alt+M</code></td><td>Model selector</td></tr>
 <tr><td><code>Alt+R</code></td><td>Cycle reasoning effort</td></tr>
-<tr><td><code>Alt+H</code></td><td>Toggle the keybinding help overlay</td></tr>
+<tr><td><code>Alt+Shift+R</code></td><td>Expand or collapse every reasoning section</td></tr>
+<tr><td><code>Alt+T</code></td><td>Terminal page: capabilities and setup advice</td></tr>
+<tr><td><code>Alt+H</code></td><td>Help modal</td></tr>
 <tr><td><code>Alt+Up</code> / <code>Alt+Down</code></td><td>Undo / redo</td></tr>
 <tr><td><code>Alt+Enter</code></td><td>Continue</td></tr>
 <tr><td><code>Alt+Q</code></td><td>Quit</td></tr>

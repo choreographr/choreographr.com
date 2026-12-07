@@ -32,11 +32,13 @@ The full architecture deep-dive lives in the repository at `ARCHITECTURE.md`.
 
 Every release ships **two prebuilt binaries** — `choreographr` (the daemon)
 and `choreo-tui` (the terminal client) — for **Linux (x86_64 and arm64)**,
-**macOS (Apple Silicon and Intel)**, **Windows (x86_64, experimental)**, and
-**Android (Termux)**. All install
-routes below use these
+**macOS (Apple Silicon and Intel)**, **FreeBSD (x86_64)**, **Windows
+(x86_64)**, and **Android (Termux, arm64)**. All install routes below use these
 binaries except the Cargo source build; none of them need a Rust toolchain at
 install time.
+
+(`choreo-im` and `choreo-acp` ship only as source builds — `cargo build -p
+choreo-im` — and `choreo-mcp` is a library-only crate with no binary.)
 
 ## macOS
 
@@ -120,6 +122,35 @@ sudo cp choreographr choreo-tui /usr/local/bin/
 
 On arm64, fetch `choreographr-0.2.4-aarch64-unknown-linux-musl.tar.gz` instead.
 
+## FreeBSD (x86_64)
+
+The `x86_64-unknown-freebsd` tarball is a native build against the FreeBSD base
+system — clang and the base linker, no musl. [Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz) it, or run:
+
+```bash
+curl -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz
+tar xzf choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz
+sudo cp choreographr choreo-tui /usr/local/bin/
+```
+
+The tarball also carries `choreographr.rc`. The daemon is a per-user agent that
+writes its socket and database under the running user's state and config dirs,
+so running it as a **system** service means running it as an unprivileged user
+with an explicit `--base-dir` — never as root, and never against the caller's
+`$HOME`:
+
+```bash
+sudo pw useradd choreographr -d /var/db/choreographr -m -s /usr/sbin/nologin
+sudo install -d -o choreographr -g choreographr /var/db/choreographr
+sudo install -m 0755 choreographr.rc /usr/local/etc/rc.d/choreographr
+sudo sysrc choreographr_enable=YES
+sudo service choreographr start
+```
+
+The script is **installed but never auto-enabled** — the `sysrc` line is the
+opt-in. `choreographr_user`, `choreographr_command`, `choreographr_base_dir`,
+and `choreographr_flags` can be overridden in `/etc/rc.conf`.
+
 ## Android (Termux)
 
 The daemon and TUI ship for **Termux on Android 10+** as a Termux-native
@@ -139,10 +170,9 @@ shipped binaries on your `PATH`. [Download](https://github.com/choreographr/chor
 `x86_64-pc-windows-msvc` zip, unzip it, and add the extracted `choreographr.exe`
 and `choreo-tui.exe` to your `PATH`.
 
-The Windows build is **experimental**: it is built and smoke-tested by CI and
-published with every release next to the other assets, but it gets less real-world
-use than the Linux and macOS builds. Bugs are welcome on the
-[issue tracker](https://github.com/choreographr/choreographr/issues).
+The Windows build is built and smoke-tested by CI and published with every
+release next to the other assets, under the same combined `SHA256SUMS`. Bugs are
+welcome on the [issue tracker](https://github.com/choreographr/choreographr/issues).
 
 ## Any platform — cargo-binstall
 
@@ -170,7 +200,7 @@ cargo install choreographr choreo-tui --locked
 This builds the daemon and the terminal client from crates.io.
 
 Requirements: a [Rust toolchain](https://rustup.rs/) — minimum supported Rust
-version (MSRV) is **1.99.0** — and a **Zig** toolchain on your `PATH`.
+version (MSRV) is **1.100.0** — and **Zig 0.17.1 or newer** on your `PATH`.
 Zig compiles the [`zlob`](https://crates.io/crates/zlob) crate, a
 SIMD-accelerated globbing and file-walking library that powers the agent's
 `find`, `grep`, and related file tools; its build script compiles Zig source
@@ -378,8 +408,10 @@ pinned server key).
 The machine's transport keys and trust state live in the config directory:
 
 - `transport.sec` — the Noise IK static secret key (32-byte X25519)
-- `transport.pub` — the matching static public key; peers identify this machine
-  by it, and `choreographr fingerprint` renders it
+- the matching static **public** key is derived from it on load — there is no
+  `transport.pub` file — and `choreographr pubkey` prints it as one base64 line
+  (the daemon also logs it once at startup) for pinning or enrolling a client;
+  `choreographr fingerprint` renders a readable form
 - `known_servers.toml` — pinned server fingerprints for remote connections
 - `authorized_clients.toml` — the daemon's client allow-list
 - `mcp.json` — daemon-wide MCP servers (see the [tools reference](@/agent/docs/tools/_index.md)); a project's `.mcp.json` is gated behind trust stored in `trust.toml`
@@ -435,12 +467,20 @@ names must be lowercase alphanumeric with hyphens or underscores
 (`[a-z0-9_-]`). Each session may have its own account, set via
 `/account <name>`; there is no global default account.
 
-Switching a session's account also **resets its model**. The daemon clears the
-model-dependent session metadata when the account identity changes and the TUI
-holds you in a mandatory model-selection flow until the new model is confirmed,
-so a session never keeps running on a model the new account may not offer — and
-the model list is fetched only once the new account is the active one, instead
-of for the account being replaced.
+Switching a session's account is a **staged, atomic choice**. Choosing an
+account on the accounts page runs a five-step flow: the daemon reports what the
+candidate account offers, the model picker opens on the daemon's suggested
+model, that model's reasoning levels are fetched and shown in their own dialog,
+and only then is the whole choice — account, model, and reasoning effort —
+written in a single `SetSessionChoice` call. `Esc` at any point sends nothing,
+so a session can never hold an account without a model, a model without an
+effort, or an effort the model does not support.
+
+Changing an account outside the flow (editing `accounts.toml`, removing one)
+invalidates the cached provider client of every session bound to it and
+refreshes the session's recorded provider slug, so slug-keyed facts such as the
+context window and reasoning capability stay exact instead of going stale until
+the next request.
 
 ```toml
 [[account]]
@@ -532,6 +572,15 @@ Choreographr supports **200+ providers** across three wire protocols:
 The provider/model catalog is built from **[models.dev](https://models.dev)**
 plus policy overlays that supply everything models.dev can't express. Adding a
 new OpenAI-compatible provider needs no client code.
+
+A resold offering can name the models.dev record it is a resale of
+(`canonical_model_id`), so a provider whose own entry lists no limits still
+reports the underlying model's real **context window** and output ceiling
+instead of showing them as unknown. The link is followed one hop and parsed
+strictly — never inferred from a matching model string or a stripped prefix,
+because a resold offering may carry different limits. Everything a route
+decides (protocol, endpoint, auth, max-tokens field, reasoning pass-back,
+modality gates) is still matched on the wire id exactly.
 
 ### Catalog overlays
 
@@ -748,6 +797,7 @@ key with `c`, or start the new-account wizard with `n`.
 | `/reasoning` | Cycle the reasoning effort |
 | `/reasoning list` | List the available reasoning levels |
 | `/reasoning <level>` | Set reasoning effort (e.g. `off`, `low`, `medium`, `high`, `on`, `xhigh`, `max`) |
+| `/reasoning-toggle` | Expand or collapse every turn's reasoning section at once (same as `Alt+Shift+R`) |
 
 ## Access control
 
@@ -796,6 +846,8 @@ configured.
 
 | Command | Description |
 |---|---|
+| `/help` | Open the keyboard-shortcut Help modal (same as `Alt+H`) |
+| `/terminal` | Show terminal capabilities and setup advice (same as `Alt+T`) |
 | `/quit` | Exit the TUI |
 
 Any other input is sent to the attached session as a prompt. In `choreo-tui`,
@@ -813,7 +865,9 @@ readline editing keys.
 | `Alt+S` | Session manager |
 | `Alt+M` | Model selector |
 | `Alt+R` | Cycle reasoning effort |
-| `Alt+H` | Toggle the keybinding help overlay |
+| `Alt+Shift+R` | Expand or collapse every reasoning section |
+| `Alt+T` | Terminal page: capabilities and setup advice |
+| `Alt+H` | Help modal |
 | `Alt+Up` / `Alt+Down` | Undo / redo |
 | `Alt+Enter` | Continue |
 | `Alt+Q` | Quit |
@@ -826,7 +880,9 @@ readline editing keys.
 Unix socket — or over TCP with a Noise handshake (`--tcp-addr` / `--server-pk`;
 IK when the server's key is pinned, XX on first contact) — and renders your
 sessions in a full-screen UI. If no local daemon is reachable it **starts one
-automatically** (see the [quick start](@/agent/docs/quick-start.md)). It is
+automatically** (see the [quick start](@/agent/docs/quick-start.md)), and
+`--attach <id>` opens one specific session instead of the picker, which is what
+makes the client resumable from a multiplexer or a workspace manager. It is
 entirely event driven and runs fullscreen: the terminal updates the moment a
 keystroke or network event arrives, with no maximum framerate. Scrolling and
 streaming are O(1), so history stays smooth even on very long sessions.
@@ -929,14 +985,46 @@ keystrokes and type it into your prompt.
   without OSC 52 silently ignores the sequence. Because OSC 52 cannot be
   chunked, the plain write goes out only for a selection up to 128 KiB, and a
   selection over 1 MiB is refused with a "too large to copy" status — a UI-loop
-  latency guard rather than a terminal limit. The richer Kitty clipboard
-  protocol (plain text plus an HTML flavor) is not used yet: it answers every
-  write with a `status=` reply the client cannot consume without it landing in
-  the prompt.
+  latency guard rather than a terminal limit.
+- **Rich clipboard** (OSC 5522) — right after the OSC 52 write, the selection is
+  offered again through the Kitty clipboard protocol as `text/plain` **and** a
+  `text/html` rendering, so a paste into a document, chat box, or issue tracker
+  keeps its line breaks, indentation, and table alignment. A terminal that does
+  not implement OSC 5522 ignores the unknown sequence and keeps the plain-text
+  result, so no capability probe is needed: the write half of the protocol
+  expects no reply, and the client never emits a sequence that does.
 
 The OSC 2 title and the OSC 7501 `title` / `msg` fields are stripped of control
 characters and bidirectional-formatting overrides and capped to the protocol's
 limits, so an LLM-derived session title cannot spoof or reorder them.
+
+## Detecting the terminal
+
+At startup the client identifies the terminal it is running in, the multiplexer
+or workspace manager hosting the pane, and the image protocol it actually
+negotiated, and records all of it in the TUI log.
+
+`Alt+T` (or `/terminal`) opens a read-only **Terminal page** summarising what
+was negotiated — identity, host layer, image protocol, and every
+escape-sequence feature that is **missing**, with the fix for each, per terminal
+and per platform. When the detected terminal or its host layer costs the client
+something it uses — clipboard copy, images, atomic frames, frame-accurate keys —
+the welcome panel names the gap and the terminals that close it, including the
+macOS "Option as Alt" setting. Advice is deliberately withheld when the
+terminal is unrecognised, when a multiplexer owns the pane, or when a workspace
+manager does. Inside a workspace manager, a feature that layer implements
+itself reads **supported (host)** rather than unknown, because a hosted pane
+cannot identify the terminal underneath it.
+
+## Reporting to a workspace manager
+
+Inside a terminal workspace manager that exposes a pane-reporting API, the
+client reports the attached session's state — `working`, `blocked`, or `idle` —
+together with a resume command, so the host can show that a session needs
+attention and bring it back after a restart. Reporting is **opt-in by
+environment**, sends only the state word and an already-sanitised one-line
+status, and never blocks the UI. The resume command names the session, so
+`choreo-tui --attach <id>` reopens exactly what was being shown.
 
 ## Input & keybindings
 
@@ -948,8 +1036,11 @@ parser never disagree.
 
 Command shortcuts use `Alt+` (the `Ctrl+<letter>` space is reserved for
 editing): `Alt+A` accounts, `Alt+S` sessions, `Alt+M` models, `Alt+R`
-reasoning, `Alt+H` help, `Alt+Q` quit, `Alt+Up`/`Alt+Down` undo/redo, and
-`Alt+Enter` continue.
+reasoning, `Alt+H` help, `Alt+T` the Terminal page, `Alt+Q` quit,
+`Alt+Up`/`Alt+Down` undo/redo, `Alt+Shift+R` collapse or expand every reasoning
+section, and `Alt+Enter` continue. On macOS these are labelled with the glyph
+the keyboard actually carries — `⌥M`, not `Alt+M` — and a combination composes
+sensibly (`Ctrl+⌥M`).
 
 Every text field honours shell-style **readline editing keys**:
 `Ctrl+A`/`Ctrl+E` (start/end of line), `Ctrl+B`/`Ctrl+F` (one char),
@@ -963,7 +1054,13 @@ Every text field honours shell-style **readline editing keys**:
 - `Alt+A` — accounts page: add, remove, and select AI provider accounts
 - `Alt+M` — model selector
 - `Alt+R` — cycle the reasoning effort
-- `Alt+H` — toggle the keybinding help overlay
+- `Alt+Shift+R` — collapse every reasoning section, or expand them again
+  (`/reasoning-toggle`); the rule is "open if all closed, close otherwise", and a
+  turn that has already answered never reopens
+- `Alt+T` — the Terminal page: what was negotiated and what is missing
+- `Alt+H` — the **Help modal**: every shortcut in one read-only popup, grouped
+  by turn control, navigation, editing, and slash commands (`/help` opens it too;
+  `Esc` or `Alt+H` closes it)
 - `Alt+Q` — quit the client
 
 Inside the session manager, `Tab` toggles between the live and archived lists,
@@ -1283,7 +1380,9 @@ serially to preserve ordering.
 
 ## Workspace topology
 
-Nineteen crates in a single Cargo workspace (resolver = "3"). The two
+Twenty crates in a single Cargo workspace (resolver = "3") — nineteen member
+crates plus the workspace-root `choreographr` package, which declares only the
+daemon binary. The two
 foundational crates — `choreo-proto` (the wire format) and `choreo-keystore`
 (credentials) — have no workspace dependencies; `choreo-transport` builds on
 `choreo-proto`, and `choreo-client-core` and the daemon sit on top, with the
@@ -1292,6 +1391,7 @@ clients and bridges (`choreo-tui`, `choreo-gui`, `choreo-im`, `choreo-acp`,
 
 | Crate | Description |
 |---|---|
+| `choreographr` | Workspace root — declares only the daemon binary, selected by `default-run`; `default-members` keeps a bare `cargo build` producing daemon + TUI |
 | `choreo-daemon` | The core engine — binary `choreographr`. Unix socket server that validates credentials, manages persistent sessions (with sub-sessions and working directories), runs requests with a tool-call loop, and streams responses. Daemon-to-daemon session hand-off is planned but not yet implemented |
 | `choreo-ai-protocols` | Provider protocols — OpenAI-compatible, Anthropic Messages, and Google Gemini clients, the `ProviderClient` trait, the image-generation adapters, and the provider catalog (200+ providers) |
 | `choreo-blockchain` | Blockchain tools — EVM (alloy) and Substrate/Polkadot (subxt) read-only queries plus the tokio sidecar runtime they run on; pulled in by the daemon's `blockchain` feature (off by default) |
@@ -1301,7 +1401,7 @@ clients and bridges (`choreo-tui`, `choreo-gui`, `choreo-im`, `choreo-acp`,
 | `choreo-shared` | Shared binary-facing helpers — the release name, clap styles, and the unified `-v`/`-q` logging policy every CLI crate uses |
 | `choreo-proto` | Framed binary protocol (MessagePack + length prefix) shared between clients and daemon |
 | `choreo-keystore` | X25519 keypair + ECDH/AES-256-GCM crypto library for encrypted credentials, the per-daemon keystore binding, and shared config paths |
-| `choreo-transport` | Noise encrypted transport over TCP (IK + XX first-contact) with message fragmentation and per-chunk locking |
+| `choreo-transport` | Noise encrypted transport over TCP (IK + XX first-contact) with message fragmentation and per-chunk locking; sends and reads are deadline-bounded, and the read bounds fire on **no progress** rather than on elapsed time, so an idle but healthy connection is never cut. The handshake pattern is mixed into the Noise prologue (with a domain-separation tag), so both ends must agree on the mode and an intermediary rewriting the unauthenticated preamble fails the handshake instead of steering the connection onto another pattern |
 | `choreo-sockreg` | Live-socket registry — tracks provider connections (by fd) so the daemon can force-close a wedged reader on cancel or sleep, plus TCP keepalive tuning |
 | `choreo-power-events` | Platform suspend/resume notifications (Linux logind / macOS IORegisterForSystemPower) delivered as channel events |
 | `choreo-tui` | Full-screen terminal UI client (ratatui + crossterm) |
@@ -1327,7 +1427,17 @@ daemon-owned `pinned`/`archived` flags (v8) broadcast to every client, and live
 MCP config reload and trust queries (`McpReload`/`McpTrust*`, v9) let a running
 daemon pick up `mcp.json` edits without a restart. Session history is
 compressed with zstd (schema 1→2 migration) so long-running sessions stay
-compact on disk.
+compact on disk. On disk the redb store is compacted at **every daemon
+start** (`CompactionMode::Maximum`), which reclaims a deleted session's space
+and purges its tombstones; a settled store makes the pass a no-op, and a
+storage failure during it fails startup rather than handing the daemon a
+latched handle.
+
+The server's Noise public key is derived from `transport.sec` on each load
+instead of being cached in a `transport.pub` file, so a stale or truncated copy
+cannot exist. `choreographr pubkey` prints it as a single base64 line for
+enrolling a client (`choreographr acl-add <pubkey>`) or checking a
+`known_servers.toml` pin, and the daemon logs it once at startup.
 
 ## Vision & browsing
 
@@ -1408,7 +1518,7 @@ auto-binds immediately — a fresh daemon is never a dead end.
 | Item | Location |
 |---|---|
 | Transport secret key | `~/.config/choreographr/transport.sec` |
-| Transport public key | `~/.config/choreographr/transport.pub` |
+| Transport public key | derived from `transport.sec` on load — no file on disk; print it with `choreographr pubkey` |
 | Encrypted credentials | `redb` database (`~/.local/share/choreographr/state.redb`) |
 | Keystore unlock key | stored in the daemon's keystore (see [Lock / unlock flow](#lock-unlock-flow)) |
 | Pinned servers | `~/.config/choreographr/known_servers.toml` |
@@ -1436,7 +1546,9 @@ neither collide nor share a parent.
 The `redb` store (plaintext transcripts and tool output), `known_servers.toml`
 (the per-daemon private unlock keys), and the log files are owner-only too, and
 the policy lives in one place (`choreo_shared::perm`) instead of three drifting
-copies. Two hardening details matter:
+copies. The transport **public** key is not a file at all: it is derived from
+`transport.sec` on every load, so a stale or truncated copy cannot exist to be
+pinned against. Two hardening details matter:
 
 - `known_servers.toml` is opened `O_NOFOLLOW` and owner-checked **before** it is
   parsed. A `pubkey` pin steers the next Noise IK handshake, so a planted file
@@ -1447,10 +1559,11 @@ copies. Two hardening details matter:
   swap the socket and store files. Private modes are applied through an
   `O_NOFOLLOW` directory descriptor (`fchmod`), not a path chmod.
 
-Logs are written as a pid-keyed file per binary, pruned **by age** (one week)
-rather than by count, and they never contain payloads: prompts, model output,
-tool arguments and results, and credentials are logged as ids, kinds, lengths,
-and counts instead.
+Logs are written as a pid-keyed file per binary, created owner-only (`0600`)
+through one shared opener that refuses to follow a symlink, and pruned **by
+age** (one week) rather than by count. They never contain payloads: prompts,
+model output, tool arguments and results, and credentials are logged as ids,
+kinds, lengths, and counts instead.
 
 ## Client trust & access control
 
@@ -1628,7 +1741,7 @@ The repo builds on **nightly** Rust by default (`rust-toolchain.toml`), so every
 `cargo` command picks up fast per-profile `-Z` flags automatically; stable is a
 supported opt-out via the `just build-stable` / `test-stable` recipes.
 
-The workspace targets an MSRV of **1.99.0**, declared via `rust-version` in every
+The workspace targets an MSRV of **1.100.0**, declared via `rust-version` in every
 crate manifest (inherited from `[workspace.package]`). Keep code and dependencies
 within this floor.
 

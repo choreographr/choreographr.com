@@ -1,6 +1,6 @@
 +++
 title = "Choreographr v0.2 (Lindy) Released"
-description = "Choreographr v0.2 (Lindy) — now at v0.2.4 — adds OAuth sign-in for model providers and MCP servers, a working ChatGPT/Codex backend, MCP client support, prompt-cache affinity and warming, colour-managed image decoding, image generation and editing, first-run onboarding, cross-session reading and image crops, XDG paths, and an owner-only local trust model, on top of arm64 Linux, Windows x86_64 binaries, a command palette and readline keybindings, unified file tools, session pin/archive, on-demand image loading, and a hardened keystore."
+description = "Choreographr v0.2 (Lindy) — now at v0.2.4 — adds OAuth sign-in for model providers and MCP servers, a working ChatGPT/Codex backend, MCP client support, prompt-cache affinity and warming, colour-managed image decoding, image generation and editing, first-run onboarding, cross-session reading and image crops, XDG paths, and an owner-only local trust model, on top of arm64 Linux, FreeBSD and Windows x86_64 binaries, a command palette and readline keybindings, unified file tools, session pin/archive, on-demand image loading, and a hardened keystore."
 date = 2026-10-29
 # Draft until the post is finished — remove this line to publish.
 draft = true
@@ -15,24 +15,40 @@ authors = ["Jonathan Brown"]
 
 Choreographr v0.2 (Lindy) has now been released.
 
-Choreographr is an open source AI agent written in Rust with a client / server architecture. Currently, the client is a TUI. In future it will have a GUI client for Mac, Linux, Windows, Android and iOS. The Acuity blockchain will have a regenesis as CHOR and become the asynchronous agent coordination mechanism. This chain will host decentralized X, Wiki, GitHub, RSS, etc.
+Choreographr is an open source AI agent written in Rust with a client / server architecture. The client this release ships is a TUI; the source tree also builds a desktop, Android and iOS GUI (`choreo-gui`, Dioxus with no webview) if you want to compile it yourself. The Acuity blockchain will have a regenesis as CHOR and become the asynchronous agent coordination mechanism. This chain will host decentralized X, Wiki, GitHub, RSS, etc.
 
 Here are the major new features in v0.2:
 
 ## Platforms
 
-By popular demand Choreographr server and TUI is now available on 4 platforms:
+By popular demand Choreographr server and TUI is now available on 5 platforms:
 
 * MacOS on Apple Silicon and Intel
 * Linux on x86_64 and arm64
+* FreeBSD on x86_64
 * Termux on Android 10+
-* Windows on x86_64 (experimental)
+* Windows on x86_64
 
 The Windows build is no longer just built by CI — it **ships on the releases
 page** as `choreographr-<version>-x86_64-pc-windows-msvc.zip`, next to the
 Linux/macOS tarballs, the `.deb`/`.rpm` packages and the Termux `.deb`, and it
 is covered by the same combined `SHA256SUMS`. Unzip it and put the two `.exe`
 files on your `PATH`; there is no package manager for it yet.
+
+FreeBSD arrives as a native `x86_64-unknown-freebsd` build against the base
+system — clang and the base linker, no musl. The tarball carries the `rc.d`
+script as well as the binaries, so the daemon can run as an ordinary system
+service under its own unprivileged user:
+
+```sh
+sudo pw useradd choreographr -d /var/db/choreographr -m -s /usr/sbin/nologin
+sudo install -d -o choreographr -g choreographr /var/db/choreographr
+sudo install -m 0755 choreographr.rc /usr/local/etc/rc.d/choreographr
+sudo sysrc choreographr_enable=YES
+sudo service choreographr start
+```
+
+It is installed but never auto-enabled — the `sysrc` line is the opt-in.
 
 Here's the [install instructions](@/agent/docs/installation.md).
 
@@ -70,17 +86,22 @@ There is now a setup wizard in the TUI to help get you started:
 3. **Choose a model** — the picker opens on its own after step 2, and fills in as
    the daemon fetches the new account's model list.
 
-Switching a session's account resets its model too. The daemon clears the
-model-dependent session metadata when the account identity changes and the TUI
-holds you in a **mandatory model-selection flow** until the new model is
-confirmed, so a session can never keep running on a model the new account may
-not offer — and the model list is fetched only once the new account is the
-active one, rather than for the one being replaced.
+Switching a session's account is now a **staged, atomic choice**. Choosing an
+account runs a five-step flow — load the candidate account's models, choose a
+model, load that model's reasoning levels, choose an effort, then commit — and
+only the commit writes anything: a single `SetSessionChoice` carries the
+account, the model and the effort together. `Esc` at any point sends nothing and
+returns you to the accounts page. A session can therefore never hold an account
+without a model, a model without an effort, or an effort the model does not
+support, and the model list is fetched for the candidate rather than for the
+account being replaced.
 
 Each step waits for the daemon's confirmation rather than firing optimistically —
 selecting an account whose key the daemon rejected would only produce a second
 error. If the TUI cannot reach or start the daemon it now **exits immediately and
-prints the reason**, instead of retrying into a blank screen.
+prints the reason**, instead of retrying into a blank screen. The same three-step
+checklist is the GUI's first-run experience, shown as a popup over an empty
+session and ticked off as the daemon confirms each step.
 
 ## Sign in with OAuth
 
@@ -565,6 +586,25 @@ rejects no-op edits, and handles CRLF files correctly.
   deliveries coalesce into one state transition. Resume repaints through a
   terminal resize rather than a clear, so it does not have to ask the terminal
   for the cursor position and wait on a reply.
+* **The hint band became a Help modal.** The two-line shortcut hint under the
+  composer is gone. `Alt+H` — or `/help` — opens a read-only modal over the Chat
+  page, grouped into turn control, navigation/settings, editing, and slash
+  commands, closed with `Esc` or `Alt+H` and swallowing every other keystroke so
+  nothing leaks into the composer beneath it. Its chords are read from the Chat
+  page's shortcut table, so the page cannot advertise a key the client does not
+  bind, and the history viewport gets the two reclaimed rows.
+* **`Alt+Shift+R` toggles all reasoning.** With no way to say "hide all of this
+  thinking", a transcript dominated by reasoning sections was a scroll marathon.
+  `Alt+Shift+R` (also `/reasoning-toggle`) flips the session between two states,
+  decided from what is on screen: any section showing means the press collapses
+  every one, and an all-collapsed transcript expands. The states are deliberately
+  not mirror images — a turn that has already answered never reopens — and
+  clicking one header still overrides that single turn until the next bulk switch.
+* **Spawning a sub-session moves you into it.** When the attached session makes a
+  single `spawn_subsession` call, the view follows the child it creates instead of
+  sitting on the parent, and switches back on the child's active→idle transition.
+  An in-flight-count gate tells your session's spawn apart from one another client
+  created, so parallel spawns in one turn do not thrash the view.
 
 ### Terminal integration
 
@@ -609,10 +649,31 @@ the reply as keystrokes and type it into your prompt.
   large to copy" status rather than reporting a success the terminal may quietly
   truncate. That 1 MiB figure is a UI-loop latency guard, not a terminal limit: it
   becomes several megabytes of escape bytes written between two frames. A richer
-  Kitty clipboard write — plain text plus an HTML flavor, so a paste into a
-  document keeps its line breaks and table alignment — is held back: the terminal
-  answers every such write with a `status=` reply, and until the client owns the
-  terminal's reply stream that reply is typed straight into the prompt.
+  write follows it over the **Kitty clipboard protocol** (OSC 5522): the same
+  selection as `text/plain` plus a `text/html` rendering, so a paste into a
+  document, chat box or issue tracker keeps its line breaks, indentation and table
+  alignment. That was previously held back because the *read* half of the protocol
+  answers with a `status=` reply the client would have to consume; the write half
+  needs no reply at all, so the richer payload needs no capability probe — a
+  terminal that does not implement it ignores the unknown sequence and keeps the
+  plain-text OSC 52 result.
+* **The client knows where it is running.** At startup it identifies the terminal,
+  the multiplexer or workspace-manager pane hosting it, and the image protocol it
+  actually negotiated. `Alt+T` (or `/terminal`) opens a read-only **Terminal page**
+  listing what was negotiated and every escape-sequence feature that is **missing**,
+  with the fix for each per terminal and per platform. When the gap costs you
+  something the client uses — clipboard copy, images, atomic frames, frame-accurate
+  keys — the welcome panel names it and the terminals that close it, including the
+  macOS "Option as Alt" setting. Advice is withheld when the terminal is
+  unrecognised, when a multiplexer owns the pane, or when a workspace manager does:
+  in that last case a capability the host implements itself reads **supported
+  (host)**, since a hosted pane cannot identify the terminal underneath it.
+* **Workspace-manager reporting.** Inside a host with a pane-reporting API the
+  client reports the attached session's state — `working`, `blocked`, `idle` — with
+  a resume command, so the host can flag a session that needs attention and bring it
+  back after a restart. It is opt-in by environment, sends only the state word and
+  an already-sanitised one-line status, and never blocks the UI. The resume command
+  names the session, so `choreo-tui --attach <id>` reopens exactly what was showing.
 
 ### Command palette & keybindings
 
@@ -624,12 +685,16 @@ parser can never disagree.
 
 The chat-page command shortcuts moved from `Ctrl+<letter>` to `Alt+<letter>`
 (`Alt+A` accounts, `Alt+S` sessions, `Alt+M` models, `Alt+R` reasoning, `Alt+H`
-help, `Alt+Q` quit, `Alt+Up`/`Alt+Down` undo/redo; `Alt+Enter` continue is
-unchanged). That frees the whole `Ctrl+<letter>` space for **readline editing
+help, `Alt+T` the Terminal page, `Alt+Shift+R` every reasoning section,
+`Alt+Q` quit, `Alt+Up`/`Alt+Down` undo/redo; `Alt+Enter` continue is
+unchanged). On macOS the labels use the glyph the keyboard actually carries —
+`⌥M`, not `Alt+M` — and a combination composes sensibly (`Ctrl+⌥M`). That frees
+the whole `Ctrl+<letter>` space for **readline editing
 keys** — `Ctrl+A`/`Ctrl+E`, `Ctrl+B`/`Ctrl+F`, `Ctrl+K`, `Ctrl+W`, `Ctrl+T`,
 `Ctrl+P`/`Ctrl+N`, `Alt+B`/`Alt+F` and friends — so every text field behaves
 like a shell prompt. A new `/new [title]` command creates a session and
-switches you straight to it.
+switches you straight to it, and `choreo-tui --attach <id>` starts the client on
+one named session instead of the picker.
 
 ### Sessions: pin & archive
 
@@ -685,6 +750,23 @@ fails and never races or steals a live daemon's socket.
   than every tool call since the last checkpoint — and a checkpointed turn is
   written once, not rewritten per event.
 * zstd compression of session_turns database table
+* **A transport that bounds without cutting a healthy connection.** Sends are now
+  deadline-bounded and the read bounds fire on **no progress** instead of elapsed
+  time, so an idle-but-live link is never torn down; the write budget's cap is gone
+  so a slow link can still carry a large frame. A fixed domain-separation tag and
+  the 1-byte handshake-mode selector are mixed into the **Noise prologue**, which
+  makes the IK-or-XX choice part of the authenticated transcript: an intermediary
+  that rewrites the unauthenticated preamble now fails the handshake instead of
+  steering the connection onto a different pattern. Both ends must run the same
+  build.
+* **The store compacts itself at every start.** redb only reclaimed space under a
+  share-and-size gate that missed the largest wins and fired on stores with nothing
+  to reclaim, and it compacted at `Balanced`, which leaves the free space inside
+  partially filled pages. The pass now runs at every daemon start at
+  `CompactionMode::Maximum`: a settled store makes it a no-op in single-digit
+  milliseconds, a deleted session's space and its tombstones are reclaimed, and a
+  storage failure during the pass fails startup rather than handing the daemon a
+  latched handle.
 
 ## Operations
 
@@ -693,7 +775,16 @@ fails and never races or steals a live daemon's socket.
 Every binary (daemon, TUI, GUI, IM, ACP) now shares one logging policy via a
 new `choreo-shared` crate: default `info`, `-v` debug, `-vv` trace, `-q` warn.
 Explicit flags now **take precedence over `RUST_LOG`** (the Unix convention),
-and the TUI's runaway trace-level file log is fixed.
+and the TUI's runaway trace-level file log is fixed. Log files are created
+owner-only (`0600`) through one shared opener that refuses to follow a symlink.
+
+### Transport key
+
+The daemon's Noise public key is no longer written to `transport.pub`: it is
+derived from `transport.sec` on every load, so a stale or truncated copy cannot
+exist. `choreographr pubkey` prints it as a single base64 line — the exact value
+that enrolls a client (`choreographr acl-add <pubkey>`) or checks a
+`known_servers.toml` pin — and the daemon logs it once at startup.
 
 ### Paths: XDG and `--base-dir`
 
@@ -730,12 +821,14 @@ to re-pair.
 * The `random` tool description was expanded with the cases it is actually for —
   picking among interchangeable options, A/B buckets, fixtures and placeholder
   data, fuzz inputs — instead of leaving the model to invent constants.
-* The minimum supported Rust version is now **1.99** (building from source).
+* The minimum supported Rust version is now **1.100** (building from source), and
+  Zig **0.17.1 or newer** is required because `zlob` compiles Zig source at build
+  time.
 
 ## Upgrading
 
 Prebuilt binaries for macOS (Apple Silicon and Intel), Linux (x86-64 and
-arm64), Windows (x86-64, experimental), and Android Termux — see the
+arm64), FreeBSD (x86-64), Windows (x86-64), and Android Termux — see the
 [installation guide](@/agent/docs/installation.md).
 
 Full release notes: [v0.2.0](https://github.com/choreographr/choreographr/releases/tag/v0.2.0),

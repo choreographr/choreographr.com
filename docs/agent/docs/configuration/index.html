@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=5b4e7a7f24605215c63e">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -531,8 +531,10 @@ pinned server key).</p>
 <p>The machine's transport keys and trust state live in the config directory:</p>
 <ul>
 <li><code>transport.sec</code> — the Noise IK static secret key (32-byte X25519)</li>
-<li><code>transport.pub</code> — the matching static public key; peers identify this machine
-by it, and <code>choreographr fingerprint</code> renders it</li>
+<li>the matching static <strong>public</strong> key is derived from it on load — there is no
+<code>transport.pub</code> file — and <code>choreographr pubkey</code> prints it as one base64 line
+(the daemon also logs it once at startup) for pinning or enrolling a client;
+<code>choreographr fingerprint</code> renders a readable form</li>
 <li><code>known_servers.toml</code> — pinned server fingerprints for remote connections</li>
 <li><code>authorized_clients.toml</code> — the daemon's client allow-list</li>
 <li><code>mcp.json</code> — daemon-wide MCP servers (see the <a href="https://choreographr.com/agent/docs/tools/">tools reference</a>); a project's <code>.mcp.json</code> is gated behind trust stored in <code>trust.toml</code></li>

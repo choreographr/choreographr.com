@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=5b4e7a7f24605215c63e">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -538,13 +538,16 @@ serially to preserve ordering.</p>
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<p>Nineteen crates in a single Cargo workspace (resolver = "3"). The two
+<p>Twenty crates in a single Cargo workspace (resolver = "3") — nineteen member
+crates plus the workspace-root <code>choreographr</code> package, which declares only the
+daemon binary. The two
 foundational crates — <code>choreo-proto</code> (the wire format) and <code>choreo-keystore</code>
 (credentials) — have no workspace dependencies; <code>choreo-transport</code> builds on
 <code>choreo-proto</code>, and <code>choreo-client-core</code> and the daemon sit on top, with the
 clients and bridges (<code>choreo-tui</code>, <code>choreo-gui</code>, <code>choreo-im</code>, <code>choreo-acp</code>,
 <code>choreo-mcp</code>) as leaves.</p>
 <table><thead><tr><th>Crate</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>choreographr</code></td><td>Workspace root — declares only the daemon binary, selected by <code>default-run</code>; <code>default-members</code> keeps a bare <code>cargo build</code> producing daemon + TUI</td></tr>
 <tr><td><code>choreo-daemon</code></td><td>The core engine — binary <code>choreographr</code>. Unix socket server that validates credentials, manages persistent sessions (with sub-sessions and working directories), runs requests with a tool-call loop, and streams responses. Daemon-to-daemon session hand-off is planned but not yet implemented</td></tr>
 <tr><td><code>choreo-ai-protocols</code></td><td>Provider protocols — OpenAI-compatible, Anthropic Messages, and Google Gemini clients, the <code>ProviderClient</code> trait, the image-generation adapters, and the provider catalog (200+ providers)</td></tr>
 <tr><td><code>choreo-blockchain</code></td><td>Blockchain tools — EVM (alloy) and Substrate/Polkadot (subxt) read-only queries plus the tokio sidecar runtime they run on; pulled in by the daemon's <code>blockchain</code> feature (off by default)</td></tr>
@@ -554,7 +557,7 @@ clients and bridges (<code>choreo-tui</code>, <code>choreo-gui</code>, <code>cho
 <tr><td><code>choreo-shared</code></td><td>Shared binary-facing helpers — the release name, clap styles, and the unified <code>-v</code>/<code>-q</code> logging policy every CLI crate uses</td></tr>
 <tr><td><code>choreo-proto</code></td><td>Framed binary protocol (MessagePack + length prefix) shared between clients and daemon</td></tr>
 <tr><td><code>choreo-keystore</code></td><td>X25519 keypair + ECDH/AES-256-GCM crypto library for encrypted credentials, the per-daemon keystore binding, and shared config paths</td></tr>
-<tr><td><code>choreo-transport</code></td><td>Noise encrypted transport over TCP (IK + XX first-contact) with message fragmentation and per-chunk locking</td></tr>
+<tr><td><code>choreo-transport</code></td><td>Noise encrypted transport over TCP (IK + XX first-contact) with message fragmentation and per-chunk locking; sends and reads are deadline-bounded, and the read bounds fire on <strong>no progress</strong> rather than on elapsed time, so an idle but healthy connection is never cut. The handshake pattern is mixed into the Noise prologue (with a domain-separation tag), so both ends must agree on the mode and an intermediary rewriting the unauthenticated preamble fails the handshake instead of steering the connection onto another pattern</td></tr>
 <tr><td><code>choreo-sockreg</code></td><td>Live-socket registry — tracks provider connections (by fd) so the daemon can force-close a wedged reader on cancel or sleep, plus TCP keepalive tuning</td></tr>
 <tr><td><code>choreo-power-events</code></td><td>Platform suspend/resume notifications (Linux logind / macOS IORegisterForSystemPower) delivered as channel events</td></tr>
 <tr><td><code>choreo-tui</code></td><td>Full-screen terminal UI client (ratatui + crossterm)</td></tr>
@@ -583,7 +586,16 @@ daemon-owned <code>pinned</code>/<code>archived</code> flags (v8) broadcast to e
 MCP config reload and trust queries (<code>McpReload</code>/<code>McpTrust*</code>, v9) let a running
 daemon pick up <code>mcp.json</code> edits without a restart. Session history is
 compressed with zstd (schema 1→2 migration) so long-running sessions stay
-compact on disk.</p>
+compact on disk. On disk the redb store is compacted at <strong>every daemon
+start</strong> (<code>CompactionMode::Maximum</code>), which reclaims a deleted session's space
+and purges its tombstones; a settled store makes the pass a no-op, and a
+storage failure during it fails startup rather than handing the daemon a
+latched handle.</p>
+<p>The server's Noise public key is derived from <code>transport.sec</code> on each load
+instead of being cached in a <code>transport.pub</code> file, so a stale or truncated copy
+cannot exist. <code>choreographr pubkey</code> prints it as a single base64 line for
+enrolling a client (<code>choreographr acl-add &lt;pubkey&gt;</code>) or checking a
+<code>known_servers.toml</code> pin, and the daemon logs it once at startup.</p>
 <h2 id="vision-browsing">Vision &amp; browsing
 <a class="zola-anchor" href="#vision-browsing" aria-label="Anchor link for: vision-browsing">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

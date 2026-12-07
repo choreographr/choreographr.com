@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=3d4edf898363642c5919">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=5b4e7a7f24605215c63e">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -471,7 +471,9 @@
 Unix socket — or over TCP with a Noise handshake (<code>--tcp-addr</code> / <code>--server-pk</code>;
 IK when the server's key is pinned, XX on first contact) — and renders your
 sessions in a full-screen UI. If no local daemon is reachable it <strong>starts one
-automatically</strong> (see the <a href="https://choreographr.com/agent/docs/quick-start/">quick start</a>). It is
+automatically</strong> (see the <a href="https://choreographr.com/agent/docs/quick-start/">quick start</a>), and
+<code>--attach &lt;id&gt;</code> opens one specific session instead of the picker, which is what
+makes the client resumable from a multiplexer or a workspace manager. It is
 entirely event driven and runs fullscreen: the terminal updates the moment a
 keystroke or network event arrives, with no maximum framerate. Scrolling and
 streaming are O(1), so history stays smooth even on very long sessions.</p>
@@ -580,14 +582,49 @@ clipboard written is the local one (it works over SSH and tmux) and a terminal
 without OSC 52 silently ignores the sequence. Because OSC 52 cannot be
 chunked, the plain write goes out only for a selection up to 128 KiB, and a
 selection over 1 MiB is refused with a "too large to copy" status — a UI-loop
-latency guard rather than a terminal limit. The richer Kitty clipboard
-protocol (plain text plus an HTML flavor) is not used yet: it answers every
-write with a <code>status=</code> reply the client cannot consume without it landing in
-the prompt.</li>
+latency guard rather than a terminal limit.</li>
+<li><strong>Rich clipboard</strong> (OSC 5522) — right after the OSC 52 write, the selection is
+offered again through the Kitty clipboard protocol as <code>text/plain</code> <strong>and</strong> a
+<code>text/html</code> rendering, so a paste into a document, chat box, or issue tracker
+keeps its line breaks, indentation, and table alignment. A terminal that does
+not implement OSC 5522 ignores the unknown sequence and keeps the plain-text
+result, so no capability probe is needed: the write half of the protocol
+expects no reply, and the client never emits a sequence that does.</li>
 </ul>
 <p>The OSC 2 title and the OSC 7501 <code>title</code> / <code>msg</code> fields are stripped of control
 characters and bidirectional-formatting overrides and capped to the protocol's
 limits, so an LLM-derived session title cannot spoof or reorder them.</p>
+<h2 id="detecting-the-terminal">Detecting the terminal
+<a class="zola-anchor" href="#detecting-the-terminal" aria-label="Anchor link for: detecting-the-terminal">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>At startup the client identifies the terminal it is running in, the multiplexer
+or workspace manager hosting the pane, and the image protocol it actually
+negotiated, and records all of it in the TUI log.</p>
+<p><code>Alt+T</code> (or <code>/terminal</code>) opens a read-only <strong>Terminal page</strong> summarising what
+was negotiated — identity, host layer, image protocol, and every
+escape-sequence feature that is <strong>missing</strong>, with the fix for each, per terminal
+and per platform. When the detected terminal or its host layer costs the client
+something it uses — clipboard copy, images, atomic frames, frame-accurate keys —
+the welcome panel names the gap and the terminals that close it, including the
+macOS "Option as Alt" setting. Advice is deliberately withheld when the
+terminal is unrecognised, when a multiplexer owns the pane, or when a workspace
+manager does. Inside a workspace manager, a feature that layer implements
+itself reads <strong>supported (host)</strong> rather than unknown, because a hosted pane
+cannot identify the terminal underneath it.</p>
+<h2 id="reporting-to-a-workspace-manager">Reporting to a workspace manager
+<a class="zola-anchor" href="#reporting-to-a-workspace-manager" aria-label="Anchor link for: reporting-to-a-workspace-manager">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Inside a terminal workspace manager that exposes a pane-reporting API, the
+client reports the attached session's state — <code>working</code>, <code>blocked</code>, or <code>idle</code> —
+together with a resume command, so the host can show that a session needs
+attention and bring it back after a restart. Reporting is <strong>opt-in by
+environment</strong>, sends only the state word and an already-sanitised one-line
+status, and never blocks the UI. The resume command names the session, so
+<code>choreo-tui --attach &lt;id&gt;</code> reopens exactly what was being shown.</p>
 <h2 id="input-keybindings">Input &amp; keybindings
 <a class="zola-anchor" href="#input-keybindings" aria-label="Anchor link for: input-keybindings">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -600,8 +637,11 @@ prompt. Commands resolve through one shared catalog, so the palette and the
 parser never disagree.</p>
 <p>Command shortcuts use <code>Alt+</code> (the <code>Ctrl+&lt;letter&gt;</code> space is reserved for
 editing): <code>Alt+A</code> accounts, <code>Alt+S</code> sessions, <code>Alt+M</code> models, <code>Alt+R</code>
-reasoning, <code>Alt+H</code> help, <code>Alt+Q</code> quit, <code>Alt+Up</code>/<code>Alt+Down</code> undo/redo, and
-<code>Alt+Enter</code> continue.</p>
+reasoning, <code>Alt+H</code> help, <code>Alt+T</code> the Terminal page, <code>Alt+Q</code> quit,
+<code>Alt+Up</code>/<code>Alt+Down</code> undo/redo, <code>Alt+Shift+R</code> collapse or expand every reasoning
+section, and <code>Alt+Enter</code> continue. On macOS these are labelled with the glyph
+the keyboard actually carries — <code>⌥M</code>, not <code>Alt+M</code> — and a combination composes
+sensibly (<code>Ctrl+⌥M</code>).</p>
 <p>Every text field honours shell-style <strong>readline editing keys</strong>:
 <code>Ctrl+A</code>/<code>Ctrl+E</code> (start/end of line), <code>Ctrl+B</code>/<code>Ctrl+F</code> (one char),
 <code>Alt+B</code>/<code>Alt+F</code> (one word), <code>Ctrl+D</code>/<code>Ctrl+H</code> (delete), <code>Ctrl+K</code> (kill to end),
@@ -617,7 +657,13 @@ reasoning, <code>Alt+H</code> help, <code>Alt+Q</code> quit, <code>Alt+Up</code>
 <li><code>Alt+A</code> — accounts page: add, remove, and select AI provider accounts</li>
 <li><code>Alt+M</code> — model selector</li>
 <li><code>Alt+R</code> — cycle the reasoning effort</li>
-<li><code>Alt+H</code> — toggle the keybinding help overlay</li>
+<li><code>Alt+Shift+R</code> — collapse every reasoning section, or expand them again
+(<code>/reasoning-toggle</code>); the rule is "open if all closed, close otherwise", and a
+turn that has already answered never reopens</li>
+<li><code>Alt+T</code> — the Terminal page: what was negotiated and what is missing</li>
+<li><code>Alt+H</code> — the <strong>Help modal</strong>: every shortcut in one read-only popup, grouped
+by turn control, navigation, editing, and slash commands (<code>/help</code> opens it too;
+<code>Esc</code> or <code>Alt+H</code> closes it)</li>
 <li><code>Alt+Q</code> — quit the client</li>
 </ul>
 <p>Inside the session manager, <code>Tab</code> toggles between the live and archived lists,
