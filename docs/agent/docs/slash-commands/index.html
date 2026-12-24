@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -399,6 +399,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -457,6 +464,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -467,60 +482,148 @@
       <div class="text-sm text-night-400 font-mono mb-6">
         /agent/docs/slash-commands/
       </div>
-      <p>All commands in <code>choreo-tui</code> use the <code>/</code> prefix. Typing <code>/</code> on an empty prompt
-opens the <strong>command palette</strong> — <code>Enter</code> runs the highlighted command, <code>Tab</code>
-completes the name, <code>↑</code>/<code>↓</code> move the selection, and <code>Esc</code> returns to the
-prompt. The palette and the parser share one catalog, so what you see is what
+      <p>All commands in <code>choreo-tui</code> use the <code>/</code> prefix. Typing a line that names a command
+opens the <strong>inline command palette</strong> — a keyboard-only overlay that floats above
+the input box without covering the input or the status bar and lists every
+command. The palette and the parser share one catalog, so what you see is what
 runs.</p>
+<p>The <code>/</code> stays in the input exactly as typed, so the line reads <code>/model</code> or
+<code>/model gpt-4o</code>; deleting the <code>/</code> closes the palette and returns to a plain
+prompt. While the palette is shown, <code>↑</code>/<code>↓</code> move the highlight, <code>Tab</code> completes the
+highlighted command's name into the input (adding a trailing space and keeping the
+palette open), <code>Enter</code> runs the command, and <code>Esc</code> discards the line without
+cancelling anything.</p>
+<p>A line is a command only when it starts with <code>/</code> <strong>and</strong> its first word carries no
+path separator, so <strong>a file dropped onto the terminal stays a prompt</strong>: the drop
+pastes the file's absolute path (<code>/home/me/notes.md</code>) into the composer as
+ordinary text, no palette appears, and <code>Enter</code> sends it to the model — so you can
+write "/home/me/notes.md summarise this" or just drop the file and press <code>Enter</code>
+to ask about it. A mistyped command name with no separator reports
+<code>unknown command: …</code> rather than being sent as a prompt.</p>
 <h2 id="sessions">Sessions
 <a class="zola-anchor" href="#sessions" aria-label="Anchor link for: sessions">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>/new [title]</code></td><td>Create a session and switch to it</td></tr>
-<tr><td><code>/session</code></td><td>Open the session manager (or <code>list</code>, <code>new [title]</code>, <code>switch &lt;id&gt;</code>, <code>info &lt;id&gt;</code>)</td></tr>
-<tr><td><code>/undo</code></td><td>Undo the most recent user turn and its entire assistant response subtree</td></tr>
-<tr><td><code>/redo</code></td><td>Redo the most recently undone turn</td></tr>
-<tr><td><code>/continue</code></td><td>Continue a stopped/idle session ("Please continue.")</td></tr>
-<tr><td><code>/cancel &lt;request-id&gt;</code></td><td>Cancel a request by id</td></tr>
-<tr><td><code>/stop</code></td><td>Cancel whatever request is active on the attached session</td></tr>
+<tr><td><code>/new [title]</code></td><td>Create a new session and switch this client to it (the top-level shortcut for <code>/session new</code>)</td></tr>
+<tr><td><code>/session</code></td><td>Open the interactive session manager</td></tr>
+<tr><td><code>/session list</code></td><td>List all sessions</td></tr>
+<tr><td><code>/session new [title]</code></td><td>Create a new session and switch this client to it</td></tr>
+<tr><td><code>/session switch &lt;id&gt;</code></td><td>Switch to a different session</td></tr>
+<tr><td><code>/session info &lt;id&gt;</code></td><td>Show info for a specific session</td></tr>
+<tr><td><code>/undo</code></td><td>Undo the most recent user turn together with every still-live turn after it (the whole assistant response subtree); only honoured while the session is idle</td></tr>
+<tr><td><code>/redo</code></td><td>Redo the most recent undo batch (one batch per <code>/undo</code>, restored newest-first, cleared if new input is sent); only honoured while the session is idle</td></tr>
+<tr><td><code>/continue</code></td><td>Continue a stopped/idle session by sending a "Please continue." prompt</td></tr>
+<tr><td><code>/cancel &lt;request-id&gt;</code></td><td>Cancel a running request by id</td></tr>
+<tr><td><code>/stop</code></td><td>Stop the request running on the attached session (same as <code>/cancel 0</code>)</td></tr>
 <tr><td><code>/ping</code></td><td>Health check</td></tr>
 </tbody></table>
-<p>In the session manager (<code>Alt+S</code>), <code>Tab</code> toggles between the live and archived
-lists, <code>p</code> pins or unpins a session (pinned sessions sort to the top), and <code>a</code>
-archives or unarchives one.</p>
+<p><code>/stop</code> (or <code>Esc</code>) stops the request running on the attached session and terminates
+the command it is running: its whole process group gets <code>SIGTERM</code> and a short
+grace before <code>SIGKILL</code>, while a process detached on purpose (<code>setsid</code>, <code>nohup</code>)
+survives.</p>
+<p>In the session manager (<code>Alt+S</code>), <code>j</code>/<code>k</code> or the mouse wheel navigate, <code>Enter</code> (or
+a click on a row) attaches to the highlighted session and returns to chat, <code>i</code>
+opens details, <code>n</code> creates a new session and switches this client to it, <code>d</code>
+deletes, <code>p</code> pins or unpins, <code>a</code> archives, and <code>Esc</code> returns to chat. <code>Tab</code>
+toggles between the live and archived lists (<code>a</code> unarchives on the archived list).
+Pinned sessions sort to the top of both lists, and archiving moves a session out of
+the live list into the archived one. The pin and archive keys only <em>ask</em> the
+daemon — the change is applied when the daemon broadcasts the new flag state, and
+a failure is shown on the page.</p>
 <h2 id="models-accounts">Models &amp; accounts
 <a class="zola-anchor" href="#models-accounts" aria-label="Anchor link for: models-accounts">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>/model [model]</code></td><td>Choose the session's model (opens the picker when omitted)</td></tr>
-<tr><td><code>/account</code></td><td>Open the accounts page (or <code>list</code>, <code>remove &lt;name&gt;</code>, <code>&lt;name&gt;</code> to set)</td></tr>
+<tr><td><code>/model [model]</code></td><td>Choose the session's model (opens the model selector when omitted)</td></tr>
+<tr><td><code>/account</code></td><td>Open the AI provider accounts page</td></tr>
+<tr><td><code>/account list</code></td><td>List configured AI provider accounts</td></tr>
+<tr><td><code>/account remove &lt;name&gt;</code></td><td>Remove an AI provider account</td></tr>
+<tr><td><code>/account &lt;name&gt;</code></td><td>Set the session's AI provider account</td></tr>
 <tr><td><code>/refresh-models [--force]</code></td><td>Refresh the models.dev catalog</td></tr>
 <tr><td><code>/login &lt;account&gt; [--device]</code></td><td>Sign in to an existing account's provider with OAuth (alias <code>/add-oauth</code>); <code>--device</code> selects the headless device-code flow</td></tr>
 </tbody></table>
-<p><code>Alt+A</code> opens the accounts page — list accounts, remove with <code>r</code>, set an API
-key with <code>c</code>, or start the new-account wizard with <code>n</code>.</p>
+<p><code>/refresh-models</code> re-fetches the models.dev catalog with a conditional GET against
+the cached etag (a 304 reports "models up to date"); <code>--force</code> bypasses the etag so
+the server must return a fresh catalog. It also re-reads the user overlay. The
+daemon fetches on a background thread and replies with provider/model counts; a
+burst of <code>/refresh-models</code> requests is coalesced into a single fetch (each
+requester's status reflects its own <code>--force</code> flag, and a 304 reply is ordered
+after any queued overlay reload so the counts are current).</p>
+<p><code>/login</code> opens the provider's consent screen in a browser via a loopback callback;
+pass <code>--device</code> for the headless device-code flow on a remote or SSH host. It
+stores the grant in the keystore exactly like an API key — and, like a key, stages
+the account for a session that has none.</p>
+<p><code>Alt+M</code> opens the <strong>model selector</strong>: the models available on the attached
+session's account (alphabetical, case-insensitively by id). Type to filter,
+navigate with <code>↑</code>/<code>↓</code>/<code>PgUp</code>/<code>PgDn</code> or the mouse wheel, select with a click or
+<code>Enter</code>, and dismiss with <code>Esc</code>. The list paints instantly from the daemon's cache
+or the local catalog's curated ids for the account's provider, and refreshes in
+place when the live fetch lands, keeping the row you are on. While it is only a
+stand-in the footer reads <code>provisional: live models not fetched yet</code>; when the
+account has nothing cached or seedable yet it reads
+<code>Fetching this account's model list…</code> until the daemon pushes the list (or the
+fetch's error, shown inline). During first-run account setup the same picker opens
+by itself for the account being staged — there <code>Enter</code> only stages the model (the
+session is written once, at the end of the choice) and <code>Esc</code> cancels the setup.</p>
+<p><code>Alt+A</code> opens the accounts page. <code>Enter</code> starts choosing that account for the
+active session, and its model picker and reasoning dialog follow; nothing is
+written until both are chosen, so <code>Esc</code> at any point cancels and leaves the session
+as it was, and re-selecting the account the session already uses does nothing. <code>r</code>
+removes an account, <code>c</code> opens the API-key modal, and <code>n</code> starts the new-account
+wizard. A click on an account row does the same as selecting it and pressing
+<code>Enter</code>, and the mouse wheel scrolls the highlight.</p>
+<p>The new-account wizard (<code>n</code> on the accounts page) uses centered modal windows: a
+searchable provider picker (type to filter by provider name, <code>↑</code>/<code>↓</code>/<code>PgUp</code>/<code>PgDn</code>
+or the mouse wheel to navigate, <code>Enter</code> or a row click to pick — the list is
+alphabetical), then a separate slug modal for the account's unique name (e.g.
+<code>/account &lt;slug&gt;</code>). <code>Enter</code> creates the account and jumps straight to the API-key
+modal.</p>
 <h2 id="reasoning">Reasoning
 <a class="zola-anchor" href="#reasoning" aria-label="Anchor link for: reasoning">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>/reasoning</code></td><td>Cycle the reasoning effort</td></tr>
-<tr><td><code>/reasoning list</code></td><td>List the available reasoning levels</td></tr>
-<tr><td><code>/reasoning &lt;level&gt;</code></td><td>Set reasoning effort (e.g. <code>off</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>on</code>, <code>xhigh</code>, <code>max</code>)</td></tr>
-<tr><td><code>/reasoning-toggle</code></td><td>Expand or collapse every turn's reasoning section at once (same as <code>Alt+Shift+R</code>)</td></tr>
+<tr><td><code>/reasoning</code></td><td>Cycle the reasoning effort for the attached session's model</td></tr>
+<tr><td><code>/reasoning list</code></td><td>List the available reasoning effort slugs</td></tr>
+<tr><td><code>/reasoning &lt;level&gt;</code></td><td>Set reasoning effort (e.g. <code>off</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>on</code>, <code>xhigh</code>, <code>max</code>); the available values depend on the model</td></tr>
+<tr><td><code>/reasoning-toggle</code></td><td>Flip the session's reasoning visibility between expanded and collapsed (same as <code>Alt+Shift+R</code>)</td></tr>
 </tbody></table>
+<p><code>Alt+R</code> cycles reasoning effort through the available slugs for the attached
+session's model. Its status message states why it cannot: "model does not support
+reasoning" (the model reports no effort levels), "no model selected — pick one
+with Alt+M", or "reasoning capability not yet available" (a model is selected but
+its capability has not been reported yet).</p>
+<p><code>Alt+Shift+R</code> / <code>/reasoning-toggle</code> flips the <strong>bulk reasoning visibility</strong> for the
+attached session. Individual reasoning sections are collapsible by clicking their
+<code>▶ Reasoning</code> header, in either mode; the chord is the whole-transcript switch. Its
+decision comes from what is on screen: if any turn is showing its reasoning it
+switches to <strong>collapsed</strong> (every body hidden, including a block that is still
+streaming, so a collapse-all transcript never grows while the model thinks); if
+every turn is already collapsed it switches to <strong>expanded</strong>, which re-applies the
+per-turn default rather than forcing every body open — a turn that already has a
+response stays collapsed (its answer is the primary content), a still-streaming
+turn shows its reasoning live, and a turn whose answer starts while it is expanded
+collapses itself at that moment. Pressing the chord drops the individual
+header-click preferences, since it is a statement about the whole transcript;
+clicks made afterwards override single turns again.</p>
+<p>Shift is a real modifier in a chord, so <code>Alt+Shift+R</code> and <code>Alt+R</code> are two different
+commands on both kitty-protocol and legacy terminals (a legacy terminal sends the
+shifted glyph, <code>ESC R</code>, and the client reads the shift from its case — the one
+casualty is Caps Lock, which those terminals cannot tell from Shift). The mode is
+per session and held in memory only: it survives switching sessions but resets when
+the client restarts.</p>
 <h2 id="access-control">Access control
 <a class="zola-anchor" href="#access-control" aria-label="Anchor link for: access-control">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>/acl add &lt;base64-pubkey&gt;</code></td><td>Enroll a client in the daemon's allow-list</td></tr>
+<tr><td><code>/acl add &lt;base64-pubkey&gt;</code></td><td>Enroll a new client's transport public key in the daemon's ACL (local/Unix-socket connections only; takes effect immediately via the ACL hot-reload)</td></tr>
 </tbody></table>
 <p>Client allow-listing is stored in <code>authorized_clients.toml</code> and hot-reloaded
 from disk. See <a href="https://choreographr.com/agent/docs/security/#client-trust-access-control">Security</a>.</p>
@@ -530,27 +633,27 @@ from disk. See <a href="https://choreographr.com/agent/docs/security/#client-tru
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>/mcp</code></td><td>Show every MCP server visible to the session (daemon + project tiers), with transport, auth state, connected state, tool count, or last error — plus the project root's trust state</td></tr>
-<tr><td><code>/mcp reconnect &lt;slug&gt;</code></td><td>Rebuild every connection with that slug on the running daemon and refresh its tools</td></tr>
-<tr><td><code>/mcp reload</code></td><td>Re-read the config on the running daemon — connect added servers, drop removed ones, rebuild changed ones — without a restart</td></tr>
+<tr><td><code>/mcp</code></td><td>Show the state of every MCP server visible to the attached session (daemon + project tiers, tagged by tier): slug, transport, target, connected state, tool count, or last error — plus the session's project root, whether it is trusted, and any untrusted project servers being ignored</td></tr>
+<tr><td><code>/mcp reconnect &lt;slug&gt;</code></td><td>Rebuild every connection with that slug on the running daemon (a daemon shared server, a project-shared one, or a per-session <code>shared = false</code> server) and refresh its tools</td></tr>
+<tr><td><code>/mcp reload</code></td><td>Reconcile the active session's project <code>.mcp.json</code> on the running daemon and any changed or removed daemon per-session <code>shared = false</code> server — connect added servers, disconnect removed ones, rebuild changed ones, and re-resolve the affected sessions' overlays — then refresh the tool catalogue, all without a daemon restart</td></tr>
 <tr><td><code>/mcp login &lt;slug&gt;</code></td><td>Run a PKCE OAuth sign-in for a server that declares an <code>oauth</code> block; the grant is stored in the keystore and the server reconnects itself</td></tr>
 <tr><td><code>/mcp logout &lt;slug&gt;</code></td><td>Remove that server's stored OAuth grant</td></tr>
-<tr><td><code>/mcp trust</code></td><td>Trust the session's project MCP root so its servers connect</td></tr>
-<tr><td><code>/mcp untrust</code></td><td>Revoke trust for that root; its project servers stop</td></tr>
+<tr><td><code>/mcp trust</code></td><td>Trust the active session's project MCP root (the directory of its nearest <code>.mcp.json</code>); its servers connect and their <code>${VAR}</code> values are expanded</td></tr>
+<tr><td><code>/mcp untrust</code></td><td>Revoke trust for that root; its project servers stop (their connections are dropped)</td></tr>
 <tr><td><code>/mcp trust list</code></td><td>List the trusted project roots</td></tr>
 </tbody></table>
-<p>Offline management lives in the <code>choreographr mcp</code> CLI (<code>list</code>, <code>add</code>,
+<p>The daemon-tier <code>mcp.json</code> and <code>trust.toml</code> hot-reload automatically via the config
+watcher. Offline management lives in the <code>choreographr mcp</code> CLI (<code>list</code>, <code>add</code>,
 <code>remove</code>, <code>reconnect</code>, <code>reload</code>). See the
-<a href="https://choreographr.com/agent/docs/tools/">tools reference</a> for how MCP servers are
-configured.</p>
+<a href="https://choreographr.com/agent/docs/tools/">tools reference</a> for how MCP servers are configured.</p>
 <h2 id="credentials">Credentials
 <a class="zola-anchor" href="#credentials" aria-label="Anchor link for: credentials">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>/add-key &lt;service&gt; &lt;api_key&gt;</code></td><td>Store an API-key credential</td></tr>
-<tr><td><code>/add-x &lt;service&gt; &lt;key&gt; &lt;secret&gt; &lt;token&gt; &lt;token_secret&gt; &lt;bearer&gt;</code></td><td>Store an X/Twitter credential</td></tr>
+<tr><td><code>/add-key &lt;service&gt; &lt;api_key&gt;</code></td><td>Store an API-key credential (the service name must match <code>[a-z0-9_-]</code>)</td></tr>
+<tr><td><code>/add-x &lt;service&gt; &lt;api_key&gt; &lt;api_key_secret&gt; &lt;access_token&gt; &lt;access_token_secret&gt; &lt;bearer_or_-&gt;_</code></td><td>Store an X/Twitter credential (service name matches <code>[a-z0-9_-]</code>)</td></tr>
 <tr><td><code>/login &lt;account&gt;</code></td><td>Sign in with OAuth instead of an API key (see <a href="https://choreographr.com/agent/docs/slash-commands/#models-accounts">models &amp; accounts</a>)</td></tr>
 <tr><td><code>/remove-key &lt;service&gt;</code></td><td>Remove a stored credential</td></tr>
 </tbody></table>
@@ -560,9 +663,14 @@ configured.</p>
 </a>
 </h2>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>/unlock [base64-key]</code></td><td>Unlock the daemon — uses the stored per-daemon key, or records <code>key</code> on an already-bound daemon</td></tr>
+<tr><td><code>/unlock [base64-key]</code></td><td>Unlock the daemon — with the stored per-daemon key, or with a given 32-byte base64 key</td></tr>
 <tr><td><code>/lock</code></td><td>Lock the daemon, clearing credentials from memory</td></tr>
 </tbody></table>
+<p><code>/unlock</code> uses the stored per-daemon unlock key, falling back to the legacy raw
+<code>identity.pk</code> file (which is copied into <code>known_servers.toml</code>). <code>/unlock &lt;base64-key&gt;</code> unlocks with the given 32-byte key (base64); it is recorded into
+<code>known_servers.toml</code> only after the daemon confirms the unlock. There is no
+<code>/bind-key</code> command — a fresh (unbound) daemon is auto-bound on connect with a
+newly generated key.</p>
 <h2 id="client">Client
 <a class="zola-anchor" href="#client" aria-label="Anchor link for: client">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -571,18 +679,35 @@ configured.</p>
 <table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>/help</code></td><td>Open the keyboard-shortcut Help modal (same as <code>Alt+H</code>)</td></tr>
 <tr><td><code>/terminal</code></td><td>Show terminal capabilities and setup advice (same as <code>Alt+T</code>)</td></tr>
-<tr><td><code>/quit</code></td><td>Exit the TUI</td></tr>
+<tr><td><code>/quit</code></td><td>Exit the TUI (same as <code>Alt+Q</code>)</td></tr>
 </tbody></table>
-<p>Any other input is sent to the attached session as a prompt. In <code>choreo-tui</code>,
-<code>Ctrl+C</code> exits the local client and disconnects from the daemon without
-requesting daemon shutdown.</p>
+<p>The <strong>Help modal</strong> (<code>/help</code> or <code>Alt+H</code>) is a centered overlay grouping the
+turn-control, navigation, editing, and command chords. Command chords are read from
+the same shortcut table the client dispatches on, so the page can never advertise a
+key the client does not bind. It grows to its content; when it is taller than the
+terminal, <code>↑</code>/<code>↓</code>/<code>PgUp</code>/<code>PgDn</code> scroll it. <code>Esc</code> or <code>Alt+H</code> closes it, and nothing
+behind it takes input while it is open.</p>
+<p>The read-only <strong>Terminal page</strong> (<code>/terminal</code> or <code>Alt+T</code>) shows the terminal the
+client launched in (identity, version, platform, host layer, negotiated image
+protocol), a checklist of the seven escape-sequence features it checked
+(<code>supported</code> / <code>not supported</code> / <code>unknown</code> — an unasserted capability is never
+reported as unsupported), and how to close any gap: the macOS Option-as-Meta setting
+for the detected terminal, the tmux forwarding lines, or a note that a workspace
+manager owns the pane. It grows to its content, scrolls with <code>↑</code>/<code>↓</code>/<code>PgUp</code>/<code>PgDn</code>
+when taller than the terminal, and closes on <code>Esc</code> or <code>Alt+T</code>; nothing behind it
+takes input while it is open.</p>
+<p>Any other input is sent to the attached session as a prompt. <code>Alt+Q</code> (or <code>/quit</code>)
+exits the client from any page or open modal. In <code>choreo-tui</code>, <code>Ctrl+C</code> is a
+deliberate no-op (raw mode has no copy/sigint, and the chord must not insert a
+literal <code>c</code>); use <code>Alt+Q</code> to exit the local client and disconnect from the daemon
+without requesting daemon shutdown.</p>
 <h2 id="keyboard-shortcuts">Keyboard shortcuts
 <a class="zola-anchor" href="#keyboard-shortcuts" aria-label="Anchor link for: keyboard-shortcuts">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<p>Command shortcuts use <code>Alt+</code> — the <code>Ctrl+&lt;letter&gt;</code> space is reserved for
-readline editing keys.</p>
+<p>Command shortcuts use <code>Alt+</code> — the <code>Ctrl+&lt;letter&gt;</code> space is reserved for readline
+editing keys.</p>
 <table><thead><tr><th>Shortcut</th><th>Action</th></tr></thead><tbody>
 <tr><td><code>Alt+A</code></td><td>Accounts page</td></tr>
 <tr><td><code>Alt+S</code></td><td>Session manager</td></tr>
@@ -591,10 +716,88 @@ readline editing keys.</p>
 <tr><td><code>Alt+Shift+R</code></td><td>Expand or collapse every reasoning section</td></tr>
 <tr><td><code>Alt+T</code></td><td>Terminal page: capabilities and setup advice</td></tr>
 <tr><td><code>Alt+H</code></td><td>Help modal</td></tr>
-<tr><td><code>Alt+Up</code> / <code>Alt+Down</code></td><td>Undo / redo</td></tr>
+<tr><td><code>Alt+Up</code> / <code>Alt+Down</code></td><td>Undo / redo one undo batch (requires an idle session)</td></tr>
 <tr><td><code>Alt+Enter</code></td><td>Continue</td></tr>
 <tr><td><code>Alt+Q</code></td><td>Quit</td></tr>
 </tbody></table>
+<h2 id="editing-keys">Editing keys
+<a class="zola-anchor" href="#editing-keys" aria-label="Anchor link for: editing-keys">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The prompt honours the shell's readline bindings. Movement: <code>Ctrl+A</code>/<code>Ctrl+E</code>
+(start/end of the logical line), <code>Ctrl+B</code>/<code>Ctrl+F</code> (one character),
+<code>Alt+B</code>/<code>Alt+F</code> (one word), <code>Home</code>/<code>End</code> (line edges), <code>Ctrl+Home</code>/<code>Ctrl+End</code>
+(buffer edges). Killing and editing: <code>Ctrl+D</code> (delete character),
+<code>Ctrl+H</code>/<code>Backspace</code> (delete character back), <code>Ctrl+K</code> (kill to end of line),
+<code>Ctrl+T</code> (transpose), <code>Ctrl+W</code> (kill word back), <code>Alt+D</code> (kill word forward),
+<code>Alt+Backspace</code> (kill word back), <code>Ctrl+U</code> (kill to line start). History:
+<code>Ctrl+P</code>/<code>Ctrl+N</code> (previous/next prompt, the same as <code>↑</code>/<code>↓</code>). Every app command
+lives on an <code>Alt+</code> (or <code>Alt+Shift+</code>) chord, so these <code>Ctrl+</code>/<code>Alt</code> editing chords
+are free. The editing chords stay shift-insensitive — <code>Ctrl+Shift+D</code> is still
+<code>Ctrl+D</code> — because a legacy terminal cannot express that difference for a control
+chord.</p>
+<p><code>Ctrl+Backspace</code> clears the draft prompt in the input box, emptying the whole draft
+wherever the cursor sits (<code>Ctrl+W</code> deletes the previous word, and <code>Ctrl+U</code> clears
+only up to the cursor). It is inert while browsing prompt history with <code>↑</code>, where it
+can neither clear nor detach the recalled entry.</p>
+<h2 id="mouse-and-terminal-integration">Mouse and terminal integration
+<a class="zola-anchor" href="#mouse-and-terminal-integration" aria-label="Anchor link for: mouse-and-terminal-integration">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Drag to select text in the history pane; on release it is copied to the system
+clipboard automatically (via the OSC 52 escape sequence, so it works in
+kitty/wezterm/ghostty/alacritty ≥0.13/Windows Terminal and over SSH/tmux, and is a
+silent no-op in terminals without OSC 52 support such as macOS Terminal.app), and
+the status line reports "Selection copied to clipboard.". Only the message text is
+selected — the box chrome around turns (the <code>┃</code> gutter, padding, and trailing fill)
+is excluded from both the highlight and the copy. Wrapped text is copied
+<em>unwrapped</em>: rows the renderer folded onto separate lines because the pane is
+narrow are re-joined into the original text (paragraph wraps regain their single
+space, verbatim tool output is reproduced byte-for-byte), while real line/paragraph
+breaks — and the blank spacer rows the renderer leaves between blocks — stay
+newlines, so copying a heading and its paragraph keeps the blank line between them.
+Selections over 1 MiB are refused with a "too large to copy" status — a UI-loop
+latency guard, not a terminal limit, since the escape bytes for that much text run
+to several megabytes written between two frames (and many terminals cap or drop an
+oversized OSC 52 paste anyway). Selection starts only on plain text — clicking a
+reasoning/tool-result header still toggles it, a plain click without a drag copies
+nothing, and scrolling mid-selection — by wheel or because new content streams in
+— keeps the starting point pinned to the text while the selection tracks the
+cursor.</p>
+<p>The client sets the terminal's window/tab title (OSC 2) to <code>choreo-tui</code> and, once a
+session is attached, <code>choreo-tui — &lt;session title&gt;</code> (emitted only on change, cleared
+on job-control suspend and at exit). It reports each session's state to the
+terminal via the <strong>Program Status Protocol</strong> (OSC 7501): idle/working from the live
+session status, plus a <code>done</code>/<code>error</code> outcome (and <code>idle</code> after a cancel) that
+survives the prompt which follows it — so a background agent that just finished
+keeps its <code>done</code> record after its status drops to idle. A <code>working</code> record also
+carries <code>progress</code> (0-100) where the client has an honest figure for how much of the
+work is done — a retrying request reports its attempt count, while the
+context-window fill gauge stays on the OSC 9;4 progress bar rather than in
+<code>progress</code>. A live <code>/login</code> (OAuth or device-code) flow publishes its own <code>blocked</code>
+record with <code>kind=auth</code>, titled with the account and carrying the streamed status
+line, and is cleared when the modal closes or the flow is cancelled. The record's
+<code>title</code>/<code>msg</code> fields are stripped of control characters and capped to the protocol's
+byte limits. Every report is a per-session (or per-login) <em>child</em> record, so a
+terminal that maps the OSC 9;4 progress bar onto the status <em>root</em> record never has
+a progress update wipe a real status report.</p>
+<p>The client sets the mouse pointer's shape (OSC 22, using CSS cursor names that
+Ghostty, kitty and foot accept) to say what is under it: a <strong>pointing hand</strong> over
+the scrollbar column and over the clickable reasoning / tool-result headers, an
+<strong>I-beam</strong> over the chat history's selectable text and over the composer input box,
+and the ordinary <strong>arrow</strong> everywhere else. It follows the pointer position reported
+with <strong>any</strong> mouse event — motion, drag, click or wheel notch — not motion alone, so
+it keeps tracking on a terminal that reports a held button's movement as a drag (or
+that has stopped reporting motion altogether, in which case the next click or wheel
+notch re-enables mouse tracking), is emitted only when the shape actually changes,
+is reset to the arrow on job-control suspend and at exit, and is recomputed from the
+current layout — so a pointer sitting over a target that disappears (a scrollbar
+hidden now that the history fits) falls back to the arrow without needing another
+mouse move. Each frame is also written inside a <strong>synchronized update</strong> (DECSET
+2026) so the terminal presents it atomically instead of painting a half-drawn
+screen; terminals without the mode ignore the markers.</p>
 
       
     </article>

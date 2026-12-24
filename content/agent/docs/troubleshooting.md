@@ -8,11 +8,15 @@ weight = 13
 
 - `choreo-tui` writes its diagnostics to
   `$XDG_STATE_HOME/choreographr/tui-<pid>.log` (falling back to the platform temp
-  directory) — check there for client-side issues.
-- The daemon logs to stderr; use `-v`/`-vv` for more detail (CLI flags take
-  precedence over `RUST_LOG`). A TUI-autostarted daemon logs to a per-process
-  file (`$XDG_STATE_HOME/choreographr/daemon-<pid>.log`, else the temp dir); pass
-  `--log-file <path>` to write logs elsewhere when starting it yourself.
+  dir) — check there for client-side issues.
+- The daemon writes `$XDG_STATE_HOME/choreographr/daemon-<pid>.log` under no base
+  dir, or `{base}/log/daemon-<pid>.log` under `--base-dir`, and also mirrors to
+  stderr (journald captures that for the service unit); the first line of every run
+  prints the exact path. A TUI-autostarted daemon logs to a per-process file (else
+  the temp dir); pass `--log-file <path>` to write logs elsewhere when starting it
+  yourself.
+- Use `-v`/`-vv` for more detail, or set `RUST_LOG`. Every binary takes the same
+  `-v`/`-q` flags, and explicit flags win over `RUST_LOG`.
 
 ## Common issues
 

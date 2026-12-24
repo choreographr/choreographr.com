@@ -22,7 +22,7 @@ guide, then the [quick start](@/agent/docs/quick-start.md), or jump straight to 
 - **Using the client** — [terminal client](@/agent/docs/terminal.md), [slash commands](@/agent/docs/slash-commands.md)
 - **Under the hood** — [concepts](@/agent/docs/concepts.md), [tools](@/agent/docs/tools/_index.md), [why Rust](@/agent/docs/why-rust.md), [architecture](@/agent/docs/architecture.md)
 - **Operations** — [security](@/agent/docs/security.md), [monitoring](@/agent/docs/monitoring.md), [testing](@/agent/docs/testing.md), [troubleshooting](@/agent/docs/troubleshooting.md)
-- **Reference** — [FAQ](@/agent/docs/faq.md)
+- **Reference** — [FAQ](@/agent/docs/faq.md), [roadmap](@/agent/docs/roadmap.md)
 
 The full architecture deep-dive lives in the repository at `ARCHITECTURE.md`.
 
@@ -31,14 +31,16 @@ The full architecture deep-dive lives in the repository at `ARCHITECTURE.md`.
 
 
 Every release ships **two prebuilt binaries** — `choreographr` (the daemon)
-and `choreo-tui` (the terminal client) — for **Linux (x86_64 and arm64)**,
+and `choreo-tui` (the terminal client) — for **Linux (x86_64 and aarch64)**,
 **macOS (Apple Silicon and Intel)**, **FreeBSD (x86_64)**, **Windows
-(x86_64)**, and **Android (Termux, arm64)**. All install routes below use these
-binaries except the Cargo source build; none of them need a Rust toolchain at
-install time.
+(x86_64)**, and **Android (Termux, aarch64)**. All install routes below use
+these binaries except the Cargo source build; none of them need a Rust or Zig
+toolchain at install time. The binaries are built by the GitHub Actions
+`release` workflow on every `vX.Y.Z` tag.
 
 (`choreo-im` and `choreo-acp` ship only as source builds — `cargo build -p
-choreo-im` — and `choreo-mcp` is a library-only crate with no binary.)
+choreo-im` / `cargo build -p choreo-acp` — and `choreo-mcp` is a library-only
+crate with no binary.)
 
 ## macOS
 
@@ -51,11 +53,18 @@ toolchain needed:
 brew tap choreographr/choreographr
 brew trust choreographr/choreographr
 brew install choreographr
+brew services start choreographr
 ```
 
 Homebrew 6.0 and later refuse to load non-official taps until they are
 explicitly trusted (loading a tap can run Ruby code from it) — that's what
 the `brew trust` step is for.
+
+The tap formula picks the archive by CPU at install time — Apple Silicon
+machines get the native `aarch64-apple-darwin` tarball, Intel Macs the
+`x86_64-apple-darwin` one — so the same commands serve both. `brew services`
+registers a **launchd agent**, so the daemon starts at login and is kept alive
+— but only because you asked; nothing is ever auto-enabled.
 
 ### Manual tarball
 
@@ -67,7 +76,8 @@ tar xzf choreographr-0.2.4-aarch64-apple-darwin.tar.gz
 sudo cp choreographr choreo-tui /usr/local/bin/
 ```
 
-[Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-apple-darwin.tar.gz) the Intel (x86_64) tarball, or run:
+[Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-apple-darwin.tar.gz) the Intel (x86_64) tarball — built for
+AVX2-class machines, i.e. every Intel Mac new enough to run macOS 26 — or run:
 
 ```bash
 curl -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-apple-darwin.tar.gz
@@ -76,13 +86,36 @@ sudo cp choreographr choreo-tui /usr/local/bin/
 ```
 
 The binaries are unsigned, so Gatekeeper quarantines them — clear the
-attribute after extracting:
+attribute after extracting, or right-click → Open once:
 
 ```bash
 xattr -dr com.apple.quarantine /path/to/choreographr
 ```
 
+### curl installer
+
+The installer pins the version and verifies a SHA-256 checksum before
+extracting the shipped binaries:
+
+```bash
+curl -fsSL https://choreographr.com/install.sh | sh
+```
+
+On macOS it is the non-Homebrew route and stages the launchd agent (see
+[Running the daemon](#running-the-daemon)).
+
 ## Linux
+
+Both Linux architectures ship — **x86_64** and **aarch64** (arm64). The
+`.deb`/`.rpm` and the tarball are named for the arch — use the `x86_64` asset
+on an Intel/AMD box and the `aarch64` asset on an arm64 one.
+
+All the Linux artifacts are dynamically linked against **glibc 2.28** — the
+tarballs are `x86_64-unknown-linux-gnu` / `aarch64-unknown-linux-gnu`, built
+with cargo-zigbuild pinned to that floor — so they run on any Linux with glibc
+2.28 or newer: the RHEL 8 / AlmaLinux 8 / Rocky 8 family and every newer
+distro (Debian 11+, Ubuntu 20.04+, Fedora 32+, SLES 15, ...). Musl-based
+systems such as Alpine are not served by the prebuilt tarball.
 
 ### Debian / Ubuntu — .deb
 
@@ -109,18 +142,30 @@ On an arm64 host, fetch `choreographr-0.2.4-aarch64.rpm` instead.
 Both packages install the two binaries and the systemd user unit
 (`~/.config/systemd/user/choreographr.service`).
 
-### Any distro — manual tarball
+### Arch Linux — AUR
 
-The Linux tarball is a **fully static musl build**, so one artifact runs on
-any Linux distribution regardless of glibc version. [Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-musl.tar.gz) it, or run:
+The prebuilt `choreographr-bin` package is **not yet published** (no
+maintainer account yet; AUR registration is closed), so use the tarball or the
+installer below for now.
+
+### Any glibc distro — tarball or installer
+
+[Download](https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-gnu.tar.gz) the tarball, or run:
 
 ```bash
-curl -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-musl.tar.gz
-tar xzf choreographr-0.2.4-x86_64-unknown-linux-musl.tar.gz
+curl -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-gnu.tar.gz
+tar xzf choreographr-0.2.4-x86_64-unknown-linux-gnu.tar.gz
 sudo cp choreographr choreo-tui /usr/local/bin/
 ```
 
-On arm64, fetch `choreographr-0.2.4-aarch64-unknown-linux-musl.tar.gz` instead.
+On arm64, fetch `choreographr-0.2.4-aarch64-unknown-linux-gnu.tar.gz` instead.
+
+Or run the installer, which checks the host's GNU libc is >= 2.28 and errors
+on hosts without GNU libc:
+
+```bash
+curl -fsSL https://choreographr.com/install.sh | sh
+```
 
 ## FreeBSD (x86_64)
 
@@ -133,11 +178,20 @@ tar xzf choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz
 sudo cp choreographr choreo-tui /usr/local/bin/
 ```
 
+Or run the installer, which puts the binaries in `~/.local/bin` and stages the
+`rc.d` script next to them without ever needing root:
+
+```bash
+curl -fsSL https://choreographr.com/install.sh | sh
+```
+
 The tarball also carries `choreographr.rc`. The daemon is a per-user agent that
 writes its socket and database under the running user's state and config dirs,
 so running it as a **system** service means running it as an unprivileged user
 with an explicit `--base-dir` — never as root, and never against the caller's
-`$HOME`:
+`$HOME`. The script runs the daemon as the `choreographr` user with
+`--base-dir /var/db/choreographr`, and its header shows the one-time user and
+data-directory setup:
 
 ```bash
 sudo pw useradd choreographr -d /var/db/choreographr -m -s /usr/sbin/nologin
@@ -147,9 +201,11 @@ sudo sysrc choreographr_enable=YES
 sudo service choreographr start
 ```
 
-The script is **installed but never auto-enabled** — the `sysrc` line is the
-opt-in. `choreographr_user`, `choreographr_command`, `choreographr_base_dir`,
-and `choreographr_flags` can be overridden in `/etc/rc.conf`.
+When the installer staged the script, its source is
+`~/.local/bin/choreographr.rc`. The script is **installed but never
+auto-enabled** — the `sysrc` line is the opt-in. `choreographr_user`,
+`choreographr_command`, `choreographr_base_dir`, and `choreographr_flags` can
+be overridden in `/etc/rc.conf`.
 
 ## Android (Termux)
 
@@ -161,7 +217,21 @@ curl -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.
 pkg install ./choreographr-termux_0.2.4_aarch64.deb
 ```
 
-It installs `choreographr` and `choreo-tui` under Termux's `$PREFIX`.
+It installs `choreographr` and `choreo-tui` into `$PREFIX/bin`. The package
+declares no dependencies (the binaries are static NDK/bionic executables) and
+runs no maintainer scripts — Termux's `dpkg` runs as the app uid, with no root.
+
+The tarball is the fallback: extract `choreographr-<version>-aarch64-linux-android.tar.gz`
+inside a Termux shell and copy the shipped binaries into Termux's bin
+directory:
+
+```bash
+cp choreographr choreo-tui $PREFIX/bin/ &&
+chmod +x $PREFIX/bin/{choreographr,choreo-tui}
+```
+
+These binaries are plain NDK/bionic executables — no root, and no Termux
+packages beyond the basics.
 
 ## Windows (x86_64)
 
@@ -173,6 +243,38 @@ and `choreo-tui.exe` to your `PATH`.
 The Windows build is built and smoke-tested by CI and published with every
 release next to the other assets, under the same combined `SHA256SUMS`. Bugs are
 welcome on the [issue tracker](https://github.com/choreographr/choreographr/issues).
+
+## Running the daemon
+
+The daemon is a user service that **you** start — installers place the service
+file but never enable it. One of:
+
+```bash
+systemctl --user enable --now choreographr       # Linux: unit ships with the .deb/.rpm and the tarball
+brew services start choreographr                 # macOS: Homebrew launchd agent
+launchctl load ~/Library/LaunchAgents/com.choreographr.daemon.plist   # macOS: non-Homebrew (curl installer)
+sudo service choreographr start                  # FreeBSD: after installing the rc.d script (see FreeBSD above)
+choreographr                                     # ...or just run it in a terminal
+```
+
+The non-Homebrew launchd plist expects `/opt/homebrew/bin/choreographr` — edit
+its `ProgramArguments` if your binaries live elsewhere.
+
+You don't strictly have to start the daemon yourself: when `choreo-tui`'s
+connection attempt finds nothing listening on the socket, it autostarts one — a
+private daemon spawned with `--auto-exit`, which shuts down when the last
+client disconnects. Daemon logs land in
+`$XDG_STATE_HOME/choreographr/daemon-<pid>.log`. A second `choreographr`
+refuses to start while another daemon is already listening.
+
+The daemon listens on the Unix socket `$XDG_RUNTIME_DIR/choreographr.sock` and
+stores its data under `~/.local/share/choreographr/` (see
+[Configuration](@/agent/docs/configuration.md)).
+
+`--version` prints the version with the release series' name — e.g.
+`choreographr <version> (<series name>)` — on all five binaries, or the bare
+version for an unnamed series. Once the daemon is up, attach a client
+(`choreo-tui`; the bridges via `cargo run -p choreo-im` / `-p choreo-acp`).
 
 ## Any platform — cargo-binstall
 
@@ -188,16 +290,20 @@ cargo binstall choreographr choreo-tui
 
 binstall reads the `[package.metadata.binstall]` metadata declared by each
 crate, resolves the matching GitHub release asset for your platform (on glibc
-Linux it uses the static musl tarball), verifies its checksum, and installs the
-binary that crate provides.
+Linux that is the `-unknown-linux-gnu` tarball for the host target, so no
+`--target` is needed), verifies its checksum, and installs the binary that
+crate provides. No Zig toolchain is needed.
 
 ## From source with Cargo
 
 ```bash
-cargo install choreographr choreo-tui --locked
+cargo install choreographr choreo-tui choreo-im choreo-acp --locked
 ```
 
-This builds the daemon and the terminal client from crates.io.
+This builds the daemon, the terminal client, and the `choreo-im` / `choreo-acp`
+bridges from crates.io. Cargo accepts multiple package specs on crates.io and
+with `--git`; from a local clone, run one `cargo install --path <crate-dir>` per
+crate.
 
 Requirements: a [Rust toolchain](https://rustup.rs/) — minimum supported Rust
 version (MSRV) is **1.100.0** — and **Zig 0.17.1 or newer** on your `PATH`.
@@ -207,6 +313,9 @@ SIMD-accelerated globbing and file-walking library that powers the agent's
 at build time. Install Zig from [ziglang.org](https://ziglang.org/download/)
 (or your package manager — e.g. `brew install zig`, `apt install zig`,
 `pacman -S zig`).
+
+Only source builds need Zig — Homebrew, the `.deb`/`.rpm`, the tarballs, and
+`cargo binstall` all use prebuilt binaries.
 
 ## Blockchain tools
 
@@ -296,32 +405,62 @@ choreo-tui
 
 ## Your first conversation
 
-Accounts are managed right in the TUI — no config files needed. An empty session
-shows a **welcome checklist** that ticks itself off as you go:
+Start `choreo-tui`. An **empty** session — one whose transcript has arrived and
+holds no turns yet — shows a **welcome panel** carrying a single line: the one
+thing left to set up and the exact key for it (no AI provider is set up yet, an
+account still needs its API key, or this session has no account), and once you
+are set up it invites your first message. A session whose transcript is still
+loading shows an empty chat area with `loading` in the status bar, and a session
+whose attach failed shows `error` there — re-enter it from the session list to
+retry.
 
-1. **Add an account** — press `Alt+A` to open the accounts page, then `n` to
-   start the new-account wizard. Pick a provider (type to filter; the common ones
-   are listed first), keep the suggested account name or type your own, and paste
-   the API credential.
+Accounts are managed right in the TUI — no config files needed. Setting up
+takes three steps:
 
-   A provider that signs in with OAuth instead of an API key (for example
-   `chatgpt`) takes no key: create the account, then run `/login <account>` —
-   add `--device` on a remote or SSH host.
+1. **Add an account** — press `Alt+A`, then `n`. Pick a provider (the most
+   common ones are listed first; type to filter), keep the suggested account
+   name or type your own, and paste the API key. The key is encrypted before it
+   leaves the TUI.
 
-2. **Use it in this session** — automatic when the session has no account yet:
-   as soon as the daemon confirms the credential, the TUI selects the account for
-   you. Otherwise select the account on the `Alt+A` page and press `Enter`, or run
-   `/account <name>`.
+   A provider that signs in with OAuth instead (for example a ChatGPT/Codex
+   subscription) takes no key: create the account, then run
+   `/login <account>` to sign in — add `--device` on a remote or SSH host.
 
-3. **Choose a model** — the picker opens for you after step 2 (`Alt+M` opens it
-   any time). The list fills in as soon as the daemon has the account's models.
+2. **Use it in this session** — automatic for a session that has no account
+   yet: once the daemon confirms the key, the TUI stages the account for this
+   session and asks which model to use. Otherwise select an account on the
+   `Alt+A` page and press `Enter`, or run `/account <name>`.
+
+3. **Choose a model and its reasoning effort** — the model picker opens for you
+   after step 2 (its list fills in on its own while the daemon fetches it for a
+   new account; `Alt+M` opens it any time), and the reasoning dialog follows it
+   with the effort levels that model supports. The account, the model, and the
+   effort are written to the session **together**, once the last of them is
+   chosen; `Esc` at either step cancels the whole choice and leaves the session
+   untouched, so a session can never end up with an account but no model.
 
 Switching a session's account later clears its model and returns you here: the
 TUI holds you in model selection until the new model is confirmed, so a session
-never keeps running on a model the new account may not offer.
+never keeps running on a model the new account may not offer. `Alt+R` cycles
+reasoning effort for the attached session at any time.
 
-Press `Alt+R` to pick a reasoning effort if the model supports it, then send your
-first prompt.
+`choreo-gui` opens the same setup as a **popup checklist** over an empty session,
+with each step's controls built into it: pick a provider (or type its id), keep
+or change the suggested account name, paste the API key, and click **Save key**.
+Naming an existing account that has no key just adds the key. Click **Later**
+(or ×) to close it; the toolbar's **Setup** button reopens it at any time. As in
+the TUI, a session with no account selects the new account once the daemon
+confirms the key and then loads its models; click one to finish, and the popup
+closes. OAuth sign-in is not available in the GUI yet, so set up an OAuth
+account from the TUI.
+
+Then type a message and press `Enter`. Accounts can also be configured by hand
+in `~/.config/choreographr/accounts.toml` (see
+[Configuration](@/agent/docs/configuration.md)), with a key added via
+`/add-key <service> <api_key>`.
+
+If the TUI cannot reach or start the daemon, it exits right away and prints the
+reason.
 
 That's it — you're chatting with your agent.
 
@@ -374,18 +513,37 @@ min_expected_savings = 0.05  # `payg`-metered gate: minimum USD saved per ping
 ## Prompt-cache warming
 
 A warm ping re-sends the last request with a one-token output cap to refresh the
-provider's prompt cache before its TTL expires. It is **off by default** and
-only pays off under some billing plans, so it is gated per account by a `meter`:
-`payg` and `tokens` accounts warm when the saving clears a threshold, while
-`requests`, `flat`, and `unknown` never do (a ping burns quota). Set
-`mode = "streaming"` — globally in `[cache_warming]`, or per account in
-`accounts.toml` — and a `meter` to opt in.
+provider's prompt cache before its TTL expires, so the next real turn reads the
+prefix from cache instead of re-writing it. It is **off by default**, and
+whether it pays off depends on how the account is billed, so a per-account
+`meter` gates it:
+
+| `meter` | Warms when |
+|---|---|
+| `payg` | the expected dollar saving clears `min_expected_savings` |
+| `tokens` | the cacheable prefix is at least `min_prefix_tokens` |
+| `requests` | never — a ping burns request budget and saves none |
+| `flat` | never — an unmetered plan saves nothing |
+| `unknown` | never (the default) — we do not guess |
+
+The dollar gate is only meaningful under pay-as-you-go; under a monthly or
+request-metered plan the binding resource is quota, not dollars, so a ping
+actively *costs*. Set `mode = "streaming"` — globally in `[cache_warming]`, or
+per account in `accounts.toml` — and a `meter` to opt in.
+
+When enabled, the agent loop spawns a per-request warmer thread that fires while
+a tool call is blocking: a single non-streaming, non-retrying re-send of the
+just-sent request, bounded to one output token (or `max_tokens: 0` on Anthropic,
+its documented cache pre-warm), which never enters the session transcript or
+turn state. It is observable through the `choreo_cache_warm_attempts_total` and
+`choreo_cache_warm_skips_total{reason}` metrics and the daemon `tracing` logs; no
+session event is emitted.
 
 ## Environment variables
 
 | Variable | Purpose |
 |---|---|
-| `CHOREOGRAPHR_SOCKET_PATH` | Override the Unix socket path (default `$XDG_RUNTIME_DIR/choreographr.sock`, or `/tmp/choreographr.sock` when no runtime dir is available) |
+| `CHOREOGRAPHR_SOCKET_PATH` | Override the Unix socket path (default `$XDG_RUNTIME_DIR/choreographr.sock`, or `<temp dir>/choreographr-<uid>/choreographr.sock` when no runtime dir is available) |
 | `CHOREOGRAPHR_DB_PATH` | Override the database path (default `$XDG_DATA_HOME/choreographr/state.redb`, i.e. `~/.local/share/choreographr/state.redb`) |
 | `CHOREOGRAPHR_MAX_TURNS` | Override `max_turns` (resolution chain: env → config.toml → default `0`) |
 | `CHOREOGRAPHR_BASE_DIR` | Relocate the whole instance under one root (same as `--base-dir`) |
@@ -397,14 +555,6 @@ daemon-wide cap; individual sessions do not carry their own `max_turns`.
 
 ## Transport keys
 
-Paths resolve through the **XDG** directories by default — config in
-`$XDG_CONFIG_HOME/choreographr/`, data in `$XDG_DATA_HOME/choreographr/`, the
-socket in `$XDG_RUNTIME_DIR`, and logs in `$XDG_STATE_HOME/choreographr/`. Pass
-`--base-dir <PATH>` (or set `CHOREOGRAPHR_BASE_DIR`) to relocate the whole
-instance under one root instead; `choreographr migrate --base-dir <PATH>` copies
-an existing install across (preserving the keystore, so clients keep their
-pinned server key).
-
 The machine's transport keys and trust state live in the config directory:
 
 - `transport.sec` — the Noise IK static secret key (32-byte X25519)
@@ -412,34 +562,94 @@ The machine's transport keys and trust state live in the config directory:
   `transport.pub` file — and `choreographr pubkey` prints it as one base64 line
   (the daemon also logs it once at startup) for pinning or enrolling a client;
   `choreographr fingerprint` renders a readable form
+- `identity.pk` — the legacy raw identity file; it is an unlock-verification
+  fallback, copied into `known_servers.toml` on first use, and it never deletes
+  or creates a binding
 - `known_servers.toml` — pinned server fingerprints for remote connections
 - `authorized_clients.toml` — the daemon's client allow-list
 - `mcp.json` — daemon-wide MCP servers (see the [tools reference](@/agent/docs/tools/_index.md)); a project's `.mcp.json` is gated behind trust stored in `trust.toml`
 
-Credentials are encrypted per-credential with the daemon's X25519 public key and
-stored in the `redb` database. The daemon binds its keystore once; thereafter
-`/unlock` uses the stored per-daemon unlock key. See
-[Security](@/agent/docs/security.md) for details.
+Credentials are encrypted per-credential with the daemon's keystore X25519
+public key (derived from the client-held unlock key) and stored in the `redb`
+database. Each daemon's keystore is bound to one unlock key held client-side;
+the binding is created once via the `BindKeystore` wire path (TOFU-once), and
+credentials are decrypted into memory only after an unlock (`/unlock` uses the
+stored per-daemon unlock key). See [Security](@/agent/docs/security.md) for
+details.
+
+## Local socket and database
+
+The socket path defaults to `$XDG_RUNTIME_DIR/choreographr.sock` (or
+`<temp dir>/choreographr-<uid>/choreographr.sock` when no runtime dir is
+available; override with `CHOREOGRAPHR_SOCKET_PATH`). Because the local socket
+is the fully-trusted domain, it is created `0600` inside a directory only your
+user can enter, and on Linux the daemon also rejects any peer whose uid is not
+its own.
+
+The database path defaults to `$XDG_DATA_HOME/choreographr/state.redb` (i.e.
+`~/.local/share/choreographr/state.redb`; override with `CHOREOGRAPHR_DB_PATH`).
+The data directory is created owner-only (`0700`) and the database file is
+chmod'd `0600` on every open, so other local users cannot read your transcripts
+or tool output. Turn history (conversation text, tool output, reasoning) is
+stored zstd-compressed in the `session_turns` table (schema 2, pure-Rust codec);
+on the first startup after upgrade the daemon re-encodes existing turns and keeps
+a `state.redb.bak-v1` backup (also `0600`).
+
+## Base directory
+
+Paths resolve through the **XDG** directories by default — config in
+`$XDG_CONFIG_HOME/choreographr/`, data in `$XDG_DATA_HOME/choreographr/`, the
+socket in `$XDG_RUNTIME_DIR`, and logs in `$XDG_STATE_HOME/choreographr/`.
+
+`--base-dir <PATH>` (on every binary — `choreographr`, `choreo-tui`,
+`choreo-gui`, `choreo-acp`, `choreo-im` — and equivalent to exporting
+`CHOREOGRAPHR_BASE_DIR`) relocates the whole instance under one root instead:
+
+```text
+{base}/config/   config.toml, accounts.toml, mcp.json, trust.toml,
+                 models-overlay.toml, authorized_clients.toml,
+                 identity.pk, transport.sec, known_servers.toml
+{base}/data/     state.redb, catalog.bin
+{base}/run/      choreographr.sock
+{base}/log/      <binary>.log
+```
+
+A base adds no `choreographr` segment because its parent is already app-private.
+It is **opt-in**: with no `--base-dir` (and no `CHOREOGRAPHR_BASE_DIR`) every
+path resolves exactly as before, so existing installs are unaffected.
+`CHOREOGRAPHR_DB_PATH` and `CHOREOGRAPHR_SOCKET_PATH` still win over the base for
+their one file.
+
+To relocate an existing install, run `choreographr migrate --base-dir <PATH>`
+(copies config + data; `--move` moves instead, `--dry-run` previews, `--force`
+merges into a non-empty destination). Because the keystore files are copied
+verbatim, the server identity is preserved — clients keep their pinned server key
+and do not need to re-pair.
 
 ## Logs
 
-Every binary writes its own **pid-keyed log file** —
-`$XDG_STATE_HOME/choreographr/<binary>-<pid>.log` (e.g. `tui-4242.log`), or
-`{base}/log/...` under `--base-dir`, else the platform temp dir. The daemon and
-the IM bridge also mirror to stderr; the GUI and ACP adapter mirror only when
-attached to a terminal. `--log-file <path>` overrides the destination.
+Every binary writes its own **pid-keyed log file** by default —
+`{base}/log/<binary>-<pid>.log` under `--base-dir`, else
+`$XDG_STATE_HOME/choreographr/<binary>-<pid>.log` (e.g. `tui-4242.log`), else
+the platform temp dir. The first line of every run prints the resolved path.
+The daemon and the IM bridge also mirror every event to stderr (so journald
+captures them); the GUI and ACP adapter mirror only when their stderr is a
+terminal. `--log-file <path>` only chooses the file's location — it never
+changes the level and never mutes stderr.
 
-Log files are owner-only, pruned by **age** (one week), and never contain
-payloads: prompts, model output, tool arguments and results, and credentials are
-recorded as ids, kinds, lengths, and counts. Use `-v`/`-vv`/`-q` (which take
-precedence over `RUST_LOG`) to change what is recorded.
+Log files are owner-only, pruned on startup by **age** (one week) — the suite's
+own logs and the captured `mcp-*.log` server logs alike — and never contain
+payloads: prompts, model output, tool arguments and results, and credentials
+are recorded as ids, kinds, lengths, and counts. `RUST_LOG` supplies the
+directives when no `-v`/`-q` flag is given; explicit `-v`/`-vv`/`-q` flags take
+precedence over it.
 
 ## Daemon flags
 
 | Flag | Purpose |
 |---|---|
 | `-v` / `-vv` / `-q` | Log verbosity (debug / trace / warnings); takes precedence over `RUST_LOG` |
-| `--log-file <path>` | Write daemon logs to a file instead of stderr (ANSI disabled) |
+| `--log-file <path>` | Choose the log file's path (the level is unchanged and stderr stays mirrored) |
 | `--auto-exit` | Shut down gracefully when the last client disconnects |
 | `--base-dir <PATH>` | Relocate the whole instance (config, data, socket, logs) under one root |
 | `--metrics-addr <addr>` | Serve an OpenMetrics endpoint (see [Monitoring](@/agent/docs/monitoring.md)) |
@@ -481,6 +691,12 @@ invalidates the cached provider client of every session bound to it and
 refreshes the session's recorded provider slug, so slug-keyed facts such as the
 context window and reasoning capability stay exact instead of going stale until
 the next request.
+
+`accounts.toml` is watched and **reloads automatically** when edited
+externally: the daemon re-reads, applies the change, drops cached providers for
+accounts that disappeared and rebuilds them for ones whose config changed, and
+pushes the fresh list to connected clients. The daemon's own `/add-key` writes
+are detected and ignored as no-ops.
 
 ```toml
 [[account]]
@@ -527,6 +743,8 @@ OAuth grant) over the local socket or the Noise-encrypted TCP connection — no
 key material rides the add path — and the daemon encrypts it to its own binding
 public key before it reaches disk. The daemon starts **locked**, so an add is
 refused until you `/unlock`; `/lock` clears credentials from memory again.
+Sessions can be created and browsed while the daemon is locked — credentials are
+only required when running prompts.
 
 ### OAuth sign-in
 
@@ -559,19 +777,44 @@ provider's API-key behaviour in place.
 
 ## Providers
 
-Choreographr supports **200+ providers** across three wire protocols:
+Choreographr supports **200+ providers** — 208 in the bundled catalog — across
+three wire protocols:
 
-- **OpenAI-compatible** — OpenAI, DeepSeek, Mistral, xAI, Groq, Together AI,
-  OpenRouter, Hugging Face, GitHub Models, NVIDIA NIM, Cerebras, Fireworks AI,
-  Alibaba (Qwen), Moonshot AI (Kimi), Perplexity, Z.ai, Ollama, LM Studio, and
-  many more.
+- **OpenAI-compatible** — OpenAI, DeepSeek, Mistral, xAI Grok, Groq, Together
+  AI, OpenRouter, Hugging Face, GitHub Models, GitHub Copilot, NVIDIA NIM,
+  Cerebras, Fireworks AI, Alibaba (Qwen), Moonshot AI (Kimi), Perplexity, Z.ai,
+  Xiaomi MiMo, Qwen Token Plan, OpenCode Zen/Go, Ollama (local/cloud), LM
+  Studio, and many regional or niche gateways.
 - **Anthropic Messages** — Anthropic Claude, MiniMax, Vercel AI Gateway, Kimi
   Code, and more.
 - **Google Generative AI** — Google Gemini.
 
+### Model APIs
+
+Currently Choreographr supports the following model APIs:
+
+- **OpenAI** — Chat Completions (used by almost all model providers) and
+  Responses, including
+  [programmatic tool calling](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)
+  (gpt-5.6+ models)
+- **Anthropic**
+- **Gemini**
+
+Other major APIs will be supported in future:
+
+- AWS Bedrock Runtime
+- Google Vertex AI
+- Azure OpenAI (classic)
+- AWS SageMaker
+- gRPC-based inference servers (Triton, ONNX Runtime, TensorRT-LLM)
+- Cohere native API
+- AI21 native API
+- Ollama native `/api/chat`
+
 The provider/model catalog is built from **[models.dev](https://models.dev)**
 plus policy overlays that supply everything models.dev can't express. Adding a
-new OpenAI-compatible provider needs no client code.
+new OpenAI-compatible provider needs no client code. See the [`catalog/`](https://github.com/choreographr/choreographr/tree/master/choreo-ai-protocols/catalog)
+directory for the full provider list.
 
 A resold offering can name the models.dev record it is a resale of
 (`canonical_model_id`), so a provider whose own entry lists no limits still
@@ -586,24 +829,60 @@ modality gates) is still matched on the wire id exactly.
 
 The catalog is assembled in three layers, lowest precedence to highest:
 
-1. **models.dev base** — the provider/model information. A normalized snapshot
-   (`catalog.bin`) is compiled into the binary as the built-in fallback, while
-   the daemon keeps a **live** copy regenerated from models.dev at runtime
-   (cached on disk and re-fetched when stale; the embedded snapshot is used when
-   no live copy is available). It includes the following information: context
-   windows, output limits, reasoning support and levels, vision/image
+1. **models.dev base** — the provider/model information. In
+   `choreo-ai-protocols/catalog/`, a **models.dev snapshot** (`models.dev.json`,
+   a local, gitignored file that `catalog-gen` fetches from models.dev when
+   absent) is normalized into the embedded postcard blob `catalog.bin` — the
+   only committed catalog data file. `catalog.bin` is compiled into the binary
+   as the built-in fallback, while the daemon keeps a **live** copy regenerated
+   from models.dev at runtime (cached on disk and re-fetched when stale; the
+   embedded snapshot is used when no live copy is available). It carries the
+   provider/model facts: context windows, output limits, reasoning support and
+   levels, the Responses-API flag, per-model token prices, vision/image
    modalities, temperature, and deprecation.
 2. **Built-in overlay** — [`catalog/models-overlay.toml`](https://github.com/choreographr/choreographr/blob/master/choreo-ai-protocols/catalog/models-overlay.toml),
    compiled into the binary and merged at load time. It carries everything
    models.dev can't express: wire-protocol selection, endpoint policy, per-model
-   exceptions (e.g. Anthropic `tool_loop` passback pins, Responses-API flags),
-   and the local/niche providers models.dev doesn't cover (defined wholesale
-   with their full model lists).
+   passback exceptions (e.g. Anthropic `tool_loop` pins, Responses-API flags),
+   the prompt-cache TTL policy (`prompt_cache_short`/`prompt_cache_long`), the
+   per-session cache-affinity dialect (`cache_affinity`), the per-model
+   extended-retention spelling (`cache_retention`), request-body compression
+   (`request_compression = "gzip"`/`"zstd"`, opt-in since the server must
+   decompress), and the local/niche providers models.dev doesn't cover
+   (`ollama`, `kimi-code`, `custom-*`, …) defined wholesale with their full
+   model lists.
 3. **User overlay** — `~/.config/choreographr/models-overlay.toml`, optional and
    sharing the same schema, merged last so it wins. Use it to fix or extend the
-   catalog without rebuilding. It is **watched live** (alongside `accounts.toml`):
-   edits reload on change, deleting it falls back to the two built-in layers, and
-   `/refresh-models` re-reads it too.
+   catalog without rebuilding. It is **watched live** alongside `accounts.toml`,
+   and deleting it falls back to the two built-in layers; see
+   [Runtime refresh](#runtime-refresh).
+
+#### Runtime refresh
+
+At startup the daemon loads the base from the cache at
+`$XDG_DATA_HOME/choreographr/catalog.bin` (falling back to the embedded blob)
+and revalidates it against models.dev with an etag conditional GET on a
+background thread (304 keeps the cache; 200 normalizes, swaps, and persists it).
+Refresh pacing is a **25 h attempt cooldown**: at most one fetch per 25 h
+regardless of the last outcome (200, 304, or failure), anchored on a wall-clock
+attempt timestamp persisted in the daemon DB (`catalog_state`) and recorded
+before each fetch — so the cadence survives restarts, a crash mid-fetch cannot
+re-trigger an immediate re-fetch, and each daemon's fetch time drifts +1 h/day
+to spread load across the daily cycle. The startup fetch is gated: it runs
+immediately only when there is no valid cache, no recorded attempt, or the
+attempt is stale; otherwise the daemon skips the network hit and arms the
+revalidation timer for the remaining time. `/refresh-models` bypasses the
+cooldown at any time. The models.dev etag also lives in the DB and is written
+only after the cache bin is on disk (crash-safe ordering; a missing cache never
+sends `If-None-Match`).
+
+The user overlay is watched through a shared config-file watcher (together with
+`accounts.toml` and the ACL file) and reloads automatically on change; deleting
+it falls back to the built-in layers, and the config dir is created at startup so
+the watch installs even on a fresh system. `/refresh-models [--force]` re-fetches
+the upstream catalog on demand and re-reads the user overlay; a burst of requests
+is coalesced into one fetch, while each requester's status reflects its own
+`--force` flag.
 
 An overlay is a TOML file: add a `[provider.<slug>]` table for each provider you
 want to change, and a `[provider.<slug>.models."<model-id>"]` sub-table for each
@@ -697,21 +976,52 @@ overridden per-account:
 |---|---|
 | `base_url` | API base URL |
 | `streaming` | Enable/disable streaming responses |
+| `stream_options` | Include usage in stream |
 | `retry_max_attempts` | Max retry count on transient errors |
-| `retry_initial_backoff_ms` | Initial backoff between retries (ms) |
-| `retry_max_backoff_ms` | Max backoff between retries (ms) |
+| `retry_initial_backoff_ms` | Initial backoff between retries (ms); must not exceed `retry_max_backoff_ms`. Capped at 3,600,000 ms (1 h) like the max — an over-ceiling value is rejected when the accounts file loads and at `accounts add`, and the library clamps it with a warning for programmatic configs |
+| `retry_max_backoff_ms` | Max backoff between retries (ms). This is the `Retry-After` budget: a 429/503 whose `Retry-After` exceeds it fails immediately instead of retrying. Capped at 3,600,000 ms (1 h) — an over-ceiling value is rejected when the accounts file loads and at `accounts add`, and the library clamps it with a one-time warning (per distinct value) for programmatic configs |
 | `connect_timeout_secs` | TCP connect timeout |
 | `request_timeout_secs` | HTTP request timeout |
+| `total_timeout_secs` | Wall-clock deadline for a single request attempt including the streaming body (default 3600 s; 0 disables). Complements `request_timeout_secs` (idle/no-progress): armed before the request is sent and re-armed on each retry, so one attempt's budget spans DNS → connect → headers → body (ureq's `timeout_global` bounds it from DNS through the first body byte, and the SSE consumer enforces the same deadline with an exact timer, so it fires even when keep-alive bytes trickle in). Expiry surfaces as a dedicated `deadline_exceeded` error. Each retry restarts the deadline, so retries + backoff can exceed it in aggregate |
+| `model_list_path` | Custom models list endpoint path |
+| `responses_path` | Custom responses endpoint path |
+| `chat_completions_path` | Custom chat completions endpoint path |
 | `default_request_format` | Request format: `"chat_completions"` or `"responses"` |
+| `chat_completions_max_tokens` | Default max tokens for chat completions |
+| `model_max_tokens` | Per-model max token caps |
+| `chat_completions_max_tokens_field` | Token field: `"max_tokens"` or `"max_completion_tokens"` |
+| `model_max_tokens_fields` | Per-model token field overrides |
+| `responses_max_output_tokens` | Default max output tokens for the Responses API |
+| `model_responses_max_output_tokens` | Per-model max output tokens for the Responses API |
 | `programmatic_tool_calling` | Enable programmatic tool calling (Responses API, gpt-5.6+) |
-| `context_window` | Default context window for all models |
+| `context_window` | Default context window for all models (overrides catalog defaults) |
+| `model_context_windows` | Per-model context window overrides (e.g. `{"gpt-4.1-nano": 1048576}`) |
 | `meter` | Billing meter for prompt-cache warming: `payg`, `tokens`, `requests`, `flat`, or `unknown` |
 | `cache_warming` | Per-account override of the global `[cache_warming]` mode |
 | `prompt_cache_affinity` | Force the per-session cache-affinity body field on or off for this account (omitted = follow the provider catalog's capability). A **stateless Responses** provider (the ChatGPT/Codex dialect) is outside the verified prompt-cache surface and never receives the field, whatever this says |
 
+Every token limit above (`chat_completions_max_tokens`, `model_max_tokens`,
+`responses_max_output_tokens`, `model_responses_max_output_tokens`) is clamped
+down to the catalog's per-model `max_output_tokens` fact
+(`lookup_max_output_tokens`) when the lookup resolves and the request exceeds it;
+a lower request is never raised, and unknown models or `0` (unknown) pass through
+untouched.
+
+> **Transient gateway 400s.** On the opencode.ai zen/go gateway, a `400` that
+> carries the gateway's own message-content rejection (`Message content must
+> contain text` / `… supports text content only`) or its opaque model-only stub
+> is resent up to two more times: the gateway enforces that content check on only
+> some routes, so the identical request bytes can be rejected once and accepted
+> on a retry. No other provider's `400` is retried, the extra attempts are
+> independent of the per-send budget, and `retry_max_attempts = 1` disables it.
+
 The Responses API is fully supported — including tool use, streaming, reasoning
-effort slugs, multi-turn chaining via `previous_response_id`, and
-**programmatic tool calling** (gpt-5.6+ models).
+effort slugs (mapped to the `reasoning_effort` wire field), multi-turn chaining
+via `previous_response_id`, and **programmatic tool calling** (gpt-5.6+ models).
+With `default_request_format = "responses"`, system messages go into the `input`
+array and tool results into `function_call_output` input items. Programmatic tool
+calling auto-enables for gpt-5.6 models using the Responses API; set
+`programmatic_tool_calling = true` to override.
 
 ### The ChatGPT/Codex backend
 
@@ -755,55 +1065,153 @@ by passing `model` explicitly.
 ## Slash commands
 
 
-All commands in `choreo-tui` use the `/` prefix. Typing `/` on an empty prompt
-opens the **command palette** — `Enter` runs the highlighted command, `Tab`
-completes the name, `↑`/`↓` move the selection, and `Esc` returns to the
-prompt. The palette and the parser share one catalog, so what you see is what
+All commands in `choreo-tui` use the `/` prefix. Typing a line that names a command
+opens the **inline command palette** — a keyboard-only overlay that floats above
+the input box without covering the input or the status bar and lists every
+command. The palette and the parser share one catalog, so what you see is what
 runs.
+
+The `/` stays in the input exactly as typed, so the line reads `/model` or
+`/model gpt-4o`; deleting the `/` closes the palette and returns to a plain
+prompt. While the palette is shown, `↑`/`↓` move the highlight, `Tab` completes the
+highlighted command's name into the input (adding a trailing space and keeping the
+palette open), `Enter` runs the command, and `Esc` discards the line without
+cancelling anything.
+
+A line is a command only when it starts with `/` **and** its first word carries no
+path separator, so **a file dropped onto the terminal stays a prompt**: the drop
+pastes the file's absolute path (`/home/me/notes.md`) into the composer as
+ordinary text, no palette appears, and `Enter` sends it to the model — so you can
+write "/home/me/notes.md summarise this" or just drop the file and press `Enter`
+to ask about it. A mistyped command name with no separator reports
+`unknown command: …` rather than being sent as a prompt.
 
 ## Sessions
 
 | Command | Description |
 |---|---|
-| `/new [title]` | Create a session and switch to it |
-| `/session` | Open the session manager (or `list`, `new [title]`, `switch <id>`, `info <id>`) |
-| `/undo` | Undo the most recent user turn and its entire assistant response subtree |
-| `/redo` | Redo the most recently undone turn |
-| `/continue` | Continue a stopped/idle session ("Please continue.") |
-| `/cancel <request-id>` | Cancel a request by id |
-| `/stop` | Cancel whatever request is active on the attached session |
+| `/new [title]` | Create a new session and switch this client to it (the top-level shortcut for `/session new`) |
+| `/session` | Open the interactive session manager |
+| `/session list` | List all sessions |
+| `/session new [title]` | Create a new session and switch this client to it |
+| `/session switch <id>` | Switch to a different session |
+| `/session info <id>` | Show info for a specific session |
+| `/undo` | Undo the most recent user turn together with every still-live turn after it (the whole assistant response subtree); only honoured while the session is idle |
+| `/redo` | Redo the most recent undo batch (one batch per `/undo`, restored newest-first, cleared if new input is sent); only honoured while the session is idle |
+| `/continue` | Continue a stopped/idle session by sending a "Please continue." prompt |
+| `/cancel <request-id>` | Cancel a running request by id |
+| `/stop` | Stop the request running on the attached session (same as `/cancel 0`) |
 | `/ping` | Health check |
 
-In the session manager (`Alt+S`), `Tab` toggles between the live and archived
-lists, `p` pins or unpins a session (pinned sessions sort to the top), and `a`
-archives or unarchives one.
+`/stop` (or `Esc`) stops the request running on the attached session and terminates
+the command it is running: its whole process group gets `SIGTERM` and a short
+grace before `SIGKILL`, while a process detached on purpose (`setsid`, `nohup`)
+survives.
+
+In the session manager (`Alt+S`), `j`/`k` or the mouse wheel navigate, `Enter` (or
+a click on a row) attaches to the highlighted session and returns to chat, `i`
+opens details, `n` creates a new session and switches this client to it, `d`
+deletes, `p` pins or unpins, `a` archives, and `Esc` returns to chat. `Tab`
+toggles between the live and archived lists (`a` unarchives on the archived list).
+Pinned sessions sort to the top of both lists, and archiving moves a session out of
+the live list into the archived one. The pin and archive keys only *ask* the
+daemon — the change is applied when the daemon broadcasts the new flag state, and
+a failure is shown on the page.
 
 ## Models & accounts
 
 | Command | Description |
 |---|---|
-| `/model [model]` | Choose the session's model (opens the picker when omitted) |
-| `/account` | Open the accounts page (or `list`, `remove <name>`, `<name>` to set) |
+| `/model [model]` | Choose the session's model (opens the model selector when omitted) |
+| `/account` | Open the AI provider accounts page |
+| `/account list` | List configured AI provider accounts |
+| `/account remove <name>` | Remove an AI provider account |
+| `/account <name>` | Set the session's AI provider account |
 | `/refresh-models [--force]` | Refresh the models.dev catalog |
 | `/login <account> [--device]` | Sign in to an existing account's provider with OAuth (alias `/add-oauth`); `--device` selects the headless device-code flow |
 
-`Alt+A` opens the accounts page — list accounts, remove with `r`, set an API
-key with `c`, or start the new-account wizard with `n`.
+`/refresh-models` re-fetches the models.dev catalog with a conditional GET against
+the cached etag (a 304 reports "models up to date"); `--force` bypasses the etag so
+the server must return a fresh catalog. It also re-reads the user overlay. The
+daemon fetches on a background thread and replies with provider/model counts; a
+burst of `/refresh-models` requests is coalesced into a single fetch (each
+requester's status reflects its own `--force` flag, and a 304 reply is ordered
+after any queued overlay reload so the counts are current).
+
+`/login` opens the provider's consent screen in a browser via a loopback callback;
+pass `--device` for the headless device-code flow on a remote or SSH host. It
+stores the grant in the keystore exactly like an API key — and, like a key, stages
+the account for a session that has none.
+
+`Alt+M` opens the **model selector**: the models available on the attached
+session's account (alphabetical, case-insensitively by id). Type to filter,
+navigate with `↑`/`↓`/`PgUp`/`PgDn` or the mouse wheel, select with a click or
+`Enter`, and dismiss with `Esc`. The list paints instantly from the daemon's cache
+or the local catalog's curated ids for the account's provider, and refreshes in
+place when the live fetch lands, keeping the row you are on. While it is only a
+stand-in the footer reads `provisional: live models not fetched yet`; when the
+account has nothing cached or seedable yet it reads
+`Fetching this account's model list…` until the daemon pushes the list (or the
+fetch's error, shown inline). During first-run account setup the same picker opens
+by itself for the account being staged — there `Enter` only stages the model (the
+session is written once, at the end of the choice) and `Esc` cancels the setup.
+
+`Alt+A` opens the accounts page. `Enter` starts choosing that account for the
+active session, and its model picker and reasoning dialog follow; nothing is
+written until both are chosen, so `Esc` at any point cancels and leaves the session
+as it was, and re-selecting the account the session already uses does nothing. `r`
+removes an account, `c` opens the API-key modal, and `n` starts the new-account
+wizard. A click on an account row does the same as selecting it and pressing
+`Enter`, and the mouse wheel scrolls the highlight.
+
+The new-account wizard (`n` on the accounts page) uses centered modal windows: a
+searchable provider picker (type to filter by provider name, `↑`/`↓`/`PgUp`/`PgDn`
+or the mouse wheel to navigate, `Enter` or a row click to pick — the list is
+alphabetical), then a separate slug modal for the account's unique name (e.g.
+`/account <slug>`). `Enter` creates the account and jumps straight to the API-key
+modal.
 
 ## Reasoning
 
 | Command | Description |
 |---|---|
-| `/reasoning` | Cycle the reasoning effort |
-| `/reasoning list` | List the available reasoning levels |
-| `/reasoning <level>` | Set reasoning effort (e.g. `off`, `low`, `medium`, `high`, `on`, `xhigh`, `max`) |
-| `/reasoning-toggle` | Expand or collapse every turn's reasoning section at once (same as `Alt+Shift+R`) |
+| `/reasoning` | Cycle the reasoning effort for the attached session's model |
+| `/reasoning list` | List the available reasoning effort slugs |
+| `/reasoning <level>` | Set reasoning effort (e.g. `off`, `low`, `medium`, `high`, `on`, `xhigh`, `max`); the available values depend on the model |
+| `/reasoning-toggle` | Flip the session's reasoning visibility between expanded and collapsed (same as `Alt+Shift+R`) |
+
+`Alt+R` cycles reasoning effort through the available slugs for the attached
+session's model. Its status message states why it cannot: "model does not support
+reasoning" (the model reports no effort levels), "no model selected — pick one
+with Alt+M", or "reasoning capability not yet available" (a model is selected but
+its capability has not been reported yet).
+
+`Alt+Shift+R` / `/reasoning-toggle` flips the **bulk reasoning visibility** for the
+attached session. Individual reasoning sections are collapsible by clicking their
+`▶ Reasoning` header, in either mode; the chord is the whole-transcript switch. Its
+decision comes from what is on screen: if any turn is showing its reasoning it
+switches to **collapsed** (every body hidden, including a block that is still
+streaming, so a collapse-all transcript never grows while the model thinks); if
+every turn is already collapsed it switches to **expanded**, which re-applies the
+per-turn default rather than forcing every body open — a turn that already has a
+response stays collapsed (its answer is the primary content), a still-streaming
+turn shows its reasoning live, and a turn whose answer starts while it is expanded
+collapses itself at that moment. Pressing the chord drops the individual
+header-click preferences, since it is a statement about the whole transcript;
+clicks made afterwards override single turns again.
+
+Shift is a real modifier in a chord, so `Alt+Shift+R` and `Alt+R` are two different
+commands on both kitty-protocol and legacy terminals (a legacy terminal sends the
+shifted glyph, `ESC R`, and the client reads the shift from its case — the one
+casualty is Caps Lock, which those terminals cannot tell from Shift). The mode is
+per session and held in memory only: it survives switching sessions but resets when
+the client restarts.
 
 ## Access control
 
 | Command | Description |
 |---|---|
-| `/acl add <base64-pubkey>` | Enroll a client in the daemon's allow-list |
+| `/acl add <base64-pubkey>` | Enroll a new client's transport public key in the daemon's ACL (local/Unix-socket connections only; takes effect immediately via the ACL hot-reload) |
 
 Client allow-listing is stored in `authorized_clients.toml` and hot-reloaded
 from disk. See [Security](@/agent/docs/security.md#client-trust-access-control).
@@ -812,26 +1220,26 @@ from disk. See [Security](@/agent/docs/security.md#client-trust-access-control).
 
 | Command | Description |
 |---|---|
-| `/mcp` | Show every MCP server visible to the session (daemon + project tiers), with transport, auth state, connected state, tool count, or last error — plus the project root's trust state |
-| `/mcp reconnect <slug>` | Rebuild every connection with that slug on the running daemon and refresh its tools |
-| `/mcp reload` | Re-read the config on the running daemon — connect added servers, drop removed ones, rebuild changed ones — without a restart |
+| `/mcp` | Show the state of every MCP server visible to the attached session (daemon + project tiers, tagged by tier): slug, transport, target, connected state, tool count, or last error — plus the session's project root, whether it is trusted, and any untrusted project servers being ignored |
+| `/mcp reconnect <slug>` | Rebuild every connection with that slug on the running daemon (a daemon shared server, a project-shared one, or a per-session `shared = false` server) and refresh its tools |
+| `/mcp reload` | Reconcile the active session's project `.mcp.json` on the running daemon and any changed or removed daemon per-session `shared = false` server — connect added servers, disconnect removed ones, rebuild changed ones, and re-resolve the affected sessions' overlays — then refresh the tool catalogue, all without a daemon restart |
 | `/mcp login <slug>` | Run a PKCE OAuth sign-in for a server that declares an `oauth` block; the grant is stored in the keystore and the server reconnects itself |
 | `/mcp logout <slug>` | Remove that server's stored OAuth grant |
-| `/mcp trust` | Trust the session's project MCP root so its servers connect |
-| `/mcp untrust` | Revoke trust for that root; its project servers stop |
+| `/mcp trust` | Trust the active session's project MCP root (the directory of its nearest `.mcp.json`); its servers connect and their `${VAR}` values are expanded |
+| `/mcp untrust` | Revoke trust for that root; its project servers stop (their connections are dropped) |
 | `/mcp trust list` | List the trusted project roots |
 
-Offline management lives in the `choreographr mcp` CLI (`list`, `add`,
+The daemon-tier `mcp.json` and `trust.toml` hot-reload automatically via the config
+watcher. Offline management lives in the `choreographr mcp` CLI (`list`, `add`,
 `remove`, `reconnect`, `reload`). See the
-[tools reference](@/agent/docs/tools/_index.md) for how MCP servers are
-configured.
+[tools reference](@/agent/docs/tools/_index.md) for how MCP servers are configured.
 
 ## Credentials
 
 | Command | Description |
 |---|---|
-| `/add-key <service> <api_key>` | Store an API-key credential |
-| `/add-x <service> <key> <secret> <token> <token_secret> <bearer>` | Store an X/Twitter credential |
+| `/add-key <service> <api_key>` | Store an API-key credential (the service name must match `[a-z0-9_-]`) |
+| `/add-x <service> <api_key> <api_key_secret> <access_token> <access_token_secret> <bearer_or_->_` | Store an X/Twitter credential (service name matches `[a-z0-9_-]`) |
 | `/login <account>` | Sign in with OAuth instead of an API key (see [models & accounts](#models-accounts)) |
 | `/remove-key <service>` | Remove a stored credential |
 
@@ -839,8 +1247,15 @@ configured.
 
 | Command | Description |
 |---|---|
-| `/unlock [base64-key]` | Unlock the daemon — uses the stored per-daemon key, or records `key` on an already-bound daemon |
+| `/unlock [base64-key]` | Unlock the daemon — with the stored per-daemon key, or with a given 32-byte base64 key |
 | `/lock` | Lock the daemon, clearing credentials from memory |
+
+`/unlock` uses the stored per-daemon unlock key, falling back to the legacy raw
+`identity.pk` file (which is copied into `known_servers.toml`). `/unlock
+<base64-key>` unlocks with the given 32-byte key (base64); it is recorded into
+`known_servers.toml` only after the daemon confirms the unlock. There is no
+`/bind-key` command — a fresh (unbound) daemon is auto-bound on connect with a
+newly generated key.
 
 ## Client
 
@@ -848,16 +1263,35 @@ configured.
 |---|---|
 | `/help` | Open the keyboard-shortcut Help modal (same as `Alt+H`) |
 | `/terminal` | Show terminal capabilities and setup advice (same as `Alt+T`) |
-| `/quit` | Exit the TUI |
+| `/quit` | Exit the TUI (same as `Alt+Q`) |
 
-Any other input is sent to the attached session as a prompt. In `choreo-tui`,
-`Ctrl+C` exits the local client and disconnects from the daemon without
-requesting daemon shutdown.
+The **Help modal** (`/help` or `Alt+H`) is a centered overlay grouping the
+turn-control, navigation, editing, and command chords. Command chords are read from
+the same shortcut table the client dispatches on, so the page can never advertise a
+key the client does not bind. It grows to its content; when it is taller than the
+terminal, `↑`/`↓`/`PgUp`/`PgDn` scroll it. `Esc` or `Alt+H` closes it, and nothing
+behind it takes input while it is open.
+
+The read-only **Terminal page** (`/terminal` or `Alt+T`) shows the terminal the
+client launched in (identity, version, platform, host layer, negotiated image
+protocol), a checklist of the seven escape-sequence features it checked
+(`supported` / `not supported` / `unknown` — an unasserted capability is never
+reported as unsupported), and how to close any gap: the macOS Option-as-Meta setting
+for the detected terminal, the tmux forwarding lines, or a note that a workspace
+manager owns the pane. It grows to its content, scrolls with `↑`/`↓`/`PgUp`/`PgDn`
+when taller than the terminal, and closes on `Esc` or `Alt+T`; nothing behind it
+takes input while it is open.
+
+Any other input is sent to the attached session as a prompt. `Alt+Q` (or `/quit`)
+exits the client from any page or open modal. In `choreo-tui`, `Ctrl+C` is a
+deliberate no-op (raw mode has no copy/sigint, and the chord must not insert a
+literal `c`); use `Alt+Q` to exit the local client and disconnect from the daemon
+without requesting daemon shutdown.
 
 ## Keyboard shortcuts
 
-Command shortcuts use `Alt+` — the `Ctrl+<letter>` space is reserved for
-readline editing keys.
+Command shortcuts use `Alt+` — the `Ctrl+<letter>` space is reserved for readline
+editing keys.
 
 | Shortcut | Action |
 |---|---|
@@ -868,9 +1302,86 @@ readline editing keys.
 | `Alt+Shift+R` | Expand or collapse every reasoning section |
 | `Alt+T` | Terminal page: capabilities and setup advice |
 | `Alt+H` | Help modal |
-| `Alt+Up` / `Alt+Down` | Undo / redo |
+| `Alt+Up` / `Alt+Down` | Undo / redo one undo batch (requires an idle session) |
 | `Alt+Enter` | Continue |
 | `Alt+Q` | Quit |
+
+## Editing keys
+
+The prompt honours the shell's readline bindings. Movement: `Ctrl+A`/`Ctrl+E`
+(start/end of the logical line), `Ctrl+B`/`Ctrl+F` (one character),
+`Alt+B`/`Alt+F` (one word), `Home`/`End` (line edges), `Ctrl+Home`/`Ctrl+End`
+(buffer edges). Killing and editing: `Ctrl+D` (delete character),
+`Ctrl+H`/`Backspace` (delete character back), `Ctrl+K` (kill to end of line),
+`Ctrl+T` (transpose), `Ctrl+W` (kill word back), `Alt+D` (kill word forward),
+`Alt+Backspace` (kill word back), `Ctrl+U` (kill to line start). History:
+`Ctrl+P`/`Ctrl+N` (previous/next prompt, the same as `↑`/`↓`). Every app command
+lives on an `Alt+` (or `Alt+Shift+`) chord, so these `Ctrl+`/`Alt` editing chords
+are free. The editing chords stay shift-insensitive — `Ctrl+Shift+D` is still
+`Ctrl+D` — because a legacy terminal cannot express that difference for a control
+chord.
+
+`Ctrl+Backspace` clears the draft prompt in the input box, emptying the whole draft
+wherever the cursor sits (`Ctrl+W` deletes the previous word, and `Ctrl+U` clears
+only up to the cursor). It is inert while browsing prompt history with `↑`, where it
+can neither clear nor detach the recalled entry.
+
+## Mouse and terminal integration
+
+Drag to select text in the history pane; on release it is copied to the system
+clipboard automatically (via the OSC 52 escape sequence, so it works in
+kitty/wezterm/ghostty/alacritty ≥0.13/Windows Terminal and over SSH/tmux, and is a
+silent no-op in terminals without OSC 52 support such as macOS Terminal.app), and
+the status line reports "Selection copied to clipboard.". Only the message text is
+selected — the box chrome around turns (the `┃` gutter, padding, and trailing fill)
+is excluded from both the highlight and the copy. Wrapped text is copied
+*unwrapped*: rows the renderer folded onto separate lines because the pane is
+narrow are re-joined into the original text (paragraph wraps regain their single
+space, verbatim tool output is reproduced byte-for-byte), while real line/paragraph
+breaks — and the blank spacer rows the renderer leaves between blocks — stay
+newlines, so copying a heading and its paragraph keeps the blank line between them.
+Selections over 1 MiB are refused with a "too large to copy" status — a UI-loop
+latency guard, not a terminal limit, since the escape bytes for that much text run
+to several megabytes written between two frames (and many terminals cap or drop an
+oversized OSC 52 paste anyway). Selection starts only on plain text — clicking a
+reasoning/tool-result header still toggles it, a plain click without a drag copies
+nothing, and scrolling mid-selection — by wheel or because new content streams in
+— keeps the starting point pinned to the text while the selection tracks the
+cursor.
+
+The client sets the terminal's window/tab title (OSC 2) to `choreo-tui` and, once a
+session is attached, `choreo-tui — <session title>` (emitted only on change, cleared
+on job-control suspend and at exit). It reports each session's state to the
+terminal via the **Program Status Protocol** (OSC 7501): idle/working from the live
+session status, plus a `done`/`error` outcome (and `idle` after a cancel) that
+survives the prompt which follows it — so a background agent that just finished
+keeps its `done` record after its status drops to idle. A `working` record also
+carries `progress` (0-100) where the client has an honest figure for how much of the
+work is done — a retrying request reports its attempt count, while the
+context-window fill gauge stays on the OSC 9;4 progress bar rather than in
+`progress`. A live `/login` (OAuth or device-code) flow publishes its own `blocked`
+record with `kind=auth`, titled with the account and carrying the streamed status
+line, and is cleared when the modal closes or the flow is cancelled. The record's
+`title`/`msg` fields are stripped of control characters and capped to the protocol's
+byte limits. Every report is a per-session (or per-login) *child* record, so a
+terminal that maps the OSC 9;4 progress bar onto the status *root* record never has
+a progress update wipe a real status report.
+
+The client sets the mouse pointer's shape (OSC 22, using CSS cursor names that
+Ghostty, kitty and foot accept) to say what is under it: a **pointing hand** over
+the scrollbar column and over the clickable reasoning / tool-result headers, an
+**I-beam** over the chat history's selectable text and over the composer input box,
+and the ordinary **arrow** everywhere else. It follows the pointer position reported
+with **any** mouse event — motion, drag, click or wheel notch — not motion alone, so
+it keeps tracking on a terminal that reports a held button's movement as a drag (or
+that has stopped reporting motion altogether, in which case the next click or wheel
+notch re-enables mouse tracking), is emitted only when the shape actually changes,
+is reset to the arrow on job-control suspend and at exit, and is recomputed from the
+current layout — so a pointer sitting over a target that disappears (a scrollbar
+hidden now that the history fits) falls back to the arrow without needing another
+mouse move. Each frame is also written inside a **synchronized update** (DECSET
+2026) so the terminal presents it atomically instead of painting a half-drawn
+screen; terminals without the mode ignore the markers.
 
 
 ## Terminal client
@@ -1000,23 +1511,102 @@ limits, so an LLM-derived session title cannot spoof or reorder them.
 
 ## Detecting the terminal
 
-At startup the client identifies the terminal it is running in, the multiplexer
-or workspace manager hosting the pane, and the image protocol it actually
-negotiated, and records all of it in the TUI log.
+At startup the client identifies the terminal it is running in — its identity,
+version, platform, host layer (the multiplexer or workspace manager owning the
+pane), and the image protocol it actually negotiated — and records all of it in
+the TUI log.
 
 `Alt+T` (or `/terminal`) opens a read-only **Terminal page** summarising what
-was negotiated — identity, host layer, image protocol, and every
-escape-sequence feature that is **missing**, with the fix for each, per terminal
-and per platform. When the detected terminal or its host layer costs the client
-something it uses — clipboard copy, images, atomic frames, frame-accurate keys —
-the welcome panel names the gap and the terminals that close it, including the
-macOS "Option as Alt" setting. Advice is deliberately withheld when the
-terminal is unrecognised, when a multiplexer owns the pane, or when a workspace
-manager does. Inside a workspace manager, a feature that layer implements
-itself reads **supported (host)** rather than unknown, because a hosted pane
-cannot identify the terminal underneath it.
+was negotiated: identity, version, platform, host layer, image protocol, and the
+seven escape-sequence features the client checked — each marked supported, not
+supported, or unknown, where "unknown" means the client could not settle the
+question and never counts against you — plus the copy-pasteable fix for every
+gap: the macOS "Option as Alt" setting for the detected terminal, the tmux
+lines below, or, in a hosted pane, a note that terminal advice does not apply
+there.
 
-## Reporting to a workspace manager
+When the terminal (or its host layer) settles one of the features the client
+uses — clipboard copy-on-select, inline images, flicker-free frame redraws, or
+disambiguated modified keys such as `Shift+Enter` — as unsupported, the welcome
+panel says which one and recommends terminals that support it on your platform,
+then stays silent once nothing is missing. If you see no advice, nothing about
+your terminal is costing you a feature. Advice is deliberately withheld when
+the terminal is unrecognised, when a multiplexer owns the pane, or when a
+workspace manager does. Inside a workspace manager, a feature that layer
+implements itself reads **supported (host)** rather than unknown, because a
+hosted pane cannot identify the terminal underneath it.
+
+## Recommended terminals
+
+| Platform | Terminal | Install |
+|---|---|---|
+| macOS | [Ghostty](https://ghostty.org) | `brew install --cask ghostty` |
+| macOS | [iTerm2](https://iterm2.com) | `brew install --cask iterm2` |
+| Linux | [Ghostty](https://ghostty.org) | your distribution's package, or build from source |
+| Linux | [kitty](https://sw.kovidgoyal.net/kitty/) | `apt install kitty` (or `dnf install kitty`) |
+| Linux | [WezTerm](https://wezfurlong.org/wezterm/) | your distribution's package, or [wezterm.org](https://wezfurlong.org/wezterm/) |
+| Windows | Windows Terminal | `winget install Microsoft.WindowsTerminal` |
+| Windows | [WezTerm](https://wezfurlong.org/wezterm/) | `winget install wez.wezterm` |
+
+Android offers no recommendation: the terminal is the app you already chose.
+
+## macOS: Option as Alt
+
+macOS composes a character for `Option+key` before any application sees it, so
+a chord reaches the app as Meta only once the terminal is told to send Option
+as one. Two cases need no setting: a layout that already maps Option to Meta
+(the U.S. Standard and U.S. International layouts do), and any combination that
+composes to no printable character. The setting, per terminal:
+
+| Terminal | Setting |
+|---|---|
+| Ghostty | `macos-option-as-alt = true` in `~/.config/ghostty/config` (the U.S. Standard and U.S. International layouts already default to on) |
+| kitty | `macos_option_as_alt both` in `~/.config/kitty/kitty.conf` |
+| Alacritty | `[window] option_as_alt = "Both"` in `~/.config/alacritty/alacritty.toml` |
+| WezTerm | `send_composed_key_when_right_alt_is_pressed = false` in `~/.wezterm.lua` (the right Option key composes by default; the left one already sends Alt) |
+| iTerm2 | Profiles → Keys → Left/Right Option Key = **Esc+** |
+| Terminal.app | Profiles → Keyboard → **Use Option as Meta key** |
+
+## tmux and other multiplexers
+
+Under tmux, two settings let the client's features reach the pane. Put them in
+`~/.tmux.conf` (or run them at tmux's `prefix + :` prompt):
+
+```text
+set -g extended-keys on
+set -g allow-passthrough on
+```
+
+Frame synchronization additionally needs **tmux 3.7 or newer**; below that,
+redraws tear. Zellij needs nothing — it forwards these features already. GNU
+screen does not forward them at all, so run inside tmux or zellij instead.
+
+A layer that owns the pane — a workspace manager hosting `choreo-tui` as one of
+its panes — keeps its own screen model and forwards what it chooses, so the
+panel's advice is to run the client in a terminal directly rather than to pick a
+different terminal underneath the host.
+
+## Running inside a workspace manager
+
+The client works as one pane of a terminal workspace manager (Herdr, Rex, or any
+other). Run the **daemon as a user service** — a systemd user unit, launchd
+agent, or the equivalent — and start the **client in the pane**, so restarting
+the pane never takes the daemon and its sessions down with it.
+
+Start the client with `--attach <SESSION_ID>` (the CLI form of `/session switch
+<id>`): the pane then always opens the session it was showing rather than
+whatever the daemon considers most recent. That flag is also what makes a pane
+**resumable** after the pane or the host restarts, because the client hands the
+host a resume command of the same shape.
+
+Rebind the workspace manager's **prefix key** away from the chords the composer
+binds: every client command is an `Alt+<key>` (or `Alt+Shift+<key>`) chord
+(`Alt+M` models, `Alt+A` accounts, `Alt+T` terminal, `Alt+Q` quit, `Alt+Enter`,
+`Alt+↑`/`Alt+↓`), so a host whose prefix is itself an `Alt+` chord swallows
+those keys before the client sees them. A `Ctrl+`-based prefix leaves them
+alone.
+
+### Reporting to the workspace manager
 
 Inside a terminal workspace manager that exposes a pane-reporting API, the
 client reports the attached session's state — `working`, `blocked`, or `idle` —
@@ -1025,6 +1615,17 @@ attention and bring it back after a restart. Reporting is **opt-in by
 environment**, sends only the state word and an already-sanitised one-line
 status, and never blocks the UI. The resume command names the session, so
 `choreo-tui --attach <id>` reopens exactly what was being shown.
+
+**Herdr** panes need no further setup: the client reports the attached session's
+state and its resume command to the pane through Herdr's own reporting command,
+so the host shows which pane needs attention and can bring the session back in
+the same pane. Only the state word and a one-line status leave the client —
+never a prompt, a response, or tool output — and the whole feature is inert
+outside a Herdr pane.
+
+**Rex** panes likewise need no extra configuration: session status reaches Rex
+through the **Program Status Protocol** (OSC 7501, the same records the client
+emits to any terminal that honours them), which Rex authors and implements.
 
 ## Input & keybindings
 
@@ -1039,8 +1640,10 @@ editing): `Alt+A` accounts, `Alt+S` sessions, `Alt+M` models, `Alt+R`
 reasoning, `Alt+H` help, `Alt+T` the Terminal page, `Alt+Q` quit,
 `Alt+Up`/`Alt+Down` undo/redo, `Alt+Shift+R` collapse or expand every reasoning
 section, and `Alt+Enter` continue. On macOS these are labelled with the glyph
-the keyboard actually carries — `⌥M`, not `Alt+M` — and a combination composes
-sensibly (`Ctrl+⌥M`).
+the keyboard actually carries — `⌥M`, not `Alt+M` — because the client spells
+the modifier the way the keyboard labels it for the platform it detected on
+this launch, so every surface agrees; every other platform keeps `Alt+`. A
+combination composes sensibly (`Ctrl+⌥M`).
 
 Every text field honours shell-style **readline editing keys**:
 `Ctrl+A`/`Ctrl+E` (start/end of line), `Ctrl+B`/`Ctrl+F` (one char),
@@ -1100,12 +1703,21 @@ and working directory. Sessions:
   client,
 - are only "woken up" when a client connects to them.
 
-A **subsession** is a child session spawned by the `spawn_subsession` tool. It
-inherits the parent's working directory, runs its own full agent loop
-independently, and returns its output as the parent's tool result. It starts
-with **no conversation history** — it sees only the prompt it is given, never
-the parent's turns, tool results, or reasoning — so a brief has to stand on its
-own. Subsessions persist permanently, and they can spawn their own subsessions.
+A **subsession** is a child session that the LLM or the VM starts with the
+`spawn_subsession` tool — Choreographr's version of "subagents", for breaking
+work into manageable chunks that can be worked on in parallel. A subsession:
+
+- inherits the parent's working directory and tool groups, but **not its
+  conversation**,
+- runs its own full agent loop independently from the prompt it is given and
+  reports back as the parent's tool result once it is finished,
+- is a **real session** — it persists permanently, can be interacted with like
+  any other session, and can be paused and given additional prompting,
+- can spawn its own subsessions as necessary.
+
+A subsession starts with **no conversation history** — it sees only the prompt
+it is given, never the parent's turns, tool results, or reasoning — so a brief
+has to stand on its own.
 
 ## Tools
 
@@ -1118,16 +1730,6 @@ Every tool also provides a human-readable invocation description.
 See the [tools reference](@/agent/docs/tools/_index.md) for the complete, up-to-date list
 of every built-in tool and how to call it.
 
-Available tool groups include **core** (filesystem, HTTP, images, PDF
-classification, search, random, time, vision input, web-page rendering,
-session reading), **git**, **shell**, **vm**, **x**, **debug** (read-only
-diagnostics), **db**, **image** (image generation), **mcp/<slug>** (the tools
-exposed by a configured MCP server, loaded with `load_tools`), and
-**blockchain**
-(EVM and Substrate/Polkadot queries, when the daemon is built with the
-`blockchain` feature). Only `core`, `git`, and `shell` are active by
-default; the rest are opt-in via `load_tools`.
-
 ### Tool groups
 
 Tools are organized into groups to reduce context overhead. The model can
@@ -1135,19 +1737,46 @@ activate additional groups with `load_tools` and deactivate them with
 `unload_tools`. Groups are a **discovery mechanism, not access control** — the
 RISC-V VM always has access to all tools.
 
+The built-in groups are:
+
+- **core** — filesystem, HTTP, images, PDF classification and Markdown
+  extraction, search, random, time, vision input, web-page rendering, session
+  reading;
+- **git** — local Git operations;
+- **shell** — shell command execution;
+- **vm** — RISC-V sandboxed code execution;
+- **x** — the X/Twitter API;
+- **debug** — read-only diagnostics and request dry-runs (`session_inspect`);
+- **db** — the session-scoped key-value database;
+- **image** — image generation and editing;
+- **mcp/<slug>** — the tools exposed by one configured MCP server (one group
+  per server);
+- **content** — the Choreographr Coordination Platform registry;
+- **blockchain** — EVM and Substrate/Polkadot queries.
+
+Only **core**, **git**, and **shell** are active by default; the rest are
+opt-in via `load_tools`. Two groups exist only in a matching build: `content`
+requires the `content` cargo feature (`--features content`, off by default) and
+then joins the default active set, and `blockchain` requires the `blockchain`
+feature. MCP support is compiled into a default build and can be opted out with
+`default-features = false`.
+
 ## Skills
 
 Skills follow the Agent Skills standard — a `SKILL.md` file with YAML
-frontmatter (`name`, `description`) placed under `.agents/skills/<name>/` or
-`~/.agents/skills/<name>/`. At session creation, skill names and descriptions
-are listed in the system prompt. When the model calls `load_skill`, the full
-instruction body is injected into the conversation (progressive disclosure).
+frontmatter (`name`, `description`) placed under `.agents/skills/<name>/`.
+Skills are discovered from two walks: the global `~/.agents/skills/` and, when
+the session has a working directory, the project-local `.agents/skills/` walk.
+A project-local skill shadows a same-named global one. At session creation,
+skill names and descriptions are listed in the system prompt. When the model
+calls `load_skill`, the full instruction body is injected into the conversation
+(progressive disclosure).
 
 ## RISC-V virtual machine
 
 The LLM can invoke the RISC-V VM (powered by [CKB VM](https://github.com/nervosnetwork/ckb-vm))
-by providing a Rust snippet or pre-compiled bytecode. This has two main
-purposes:
+by providing a Rust snippet or pre-compiled bytecode; other languages will be
+supported in future. This has two main purposes:
 
 - **a tool-call scripting language** — the LLM can quickly write a little script
   to call tools with custom logic;
@@ -1162,30 +1791,210 @@ syscalls, or files outside the VM without going through registered tools.
 
 ## Agent databases
 
-LLMs can create persistent key/value databases. The LLM / VM can store data and
-retrieve it later — data survives restarts.
+LLMs can create persistent key/value databases, reached through the **db** tool
+group. Either the LLM or the VM can store data and retrieve it later — data
+survives daemon restarts.
 
-## Vision input
+## Vision input & images
 
-The `read_image` tool (in `core`) reads an image file from the workspace and
-feeds it to a **vision-capable model** as image input on the next request.
-It normalizes the image (resize / MIME / re-encode, with EXIF orientation
-baked in), reports a text handle, and carries the normalized bytes durably in
-the `session_attachments` table. This is the input counterpart to
-`display_image`, which renders an image *out* to you.
+Choreographr decodes and normalizes images for both the model (`read_image`)
+and the client UI (`display_image`). The decoders cover every raster format the
+`image` crate decodes (PNG, JPEG, WebP, GIF, BMP, TIFF, TGA, DDS, ICO, PNM, HDR,
+OpenEXR, Farbfeld, QOI) plus SVG (`resvg`) and HEIC/HEIF (`heifer`, pure Rust).
+AVIF is gated behind the `avif` feature (`image/avif-native`/dav1d, a C library
+that must be built; off by default), so a default or release build needs no
+`libdav1d`.
 
-The `generate_image` tool (in the `image` group) is the output-side
-counterpart: it produces a new image from a text prompt through the session's
-image-capable provider and hands it to the same display/persistence pipeline,
-so the model can then `read_image` its own generation and refine it.
+Both decode paths live in the shared `choreo-image` leaf crate, so the model
+and the UI use the same guarded decoders:
+
+- **Orientation is baked in.** EXIF orientation is applied for raster sources,
+  and for HEIC by the `heifer` decoder from the container's own
+  rotate/mirror/crop transforms, so phone and camera photos are not rotated.
+- **Colour is managed to sRGB.** Every source reaches the model and the terminal
+  as sRGB, so a Display-P3 or AdobeRGB photo is not read as if its numbers were
+  sRGB (which reads noticeably desaturated). A raster's embedded ICC profile is
+  converted with the pure-Rust `moxcms` engine — only an RGB profile on an RGB
+  buffer, at the buffer's own depth (a 16-bit source stays 16-bit), with an
+  sRGB-tagged image recognised and skipped rather than converted to itself. A
+  HEIC is converted inside `heifer`'s decode, from the container's embedded ICC
+  profile or, when it carries none, its `nclx` colour description. Colour is
+  fail-soft on both paths: a profile that will not parse is assumed sRGB so the
+  decode still succeeds.
+- **Decode is guarded.** A HEIC is bounded by the `heifer` decoder's own pixel
+  limit, enforced against the buffer it is about to allocate, so a container
+  whose declared geometry disagrees with its coded picture cannot defeat it; a
+  declared-geometry pre-check rejects a hostile file before any decoding work
+  starts. A caller that needs only an image's size (the `display_image` probe)
+  reads the header through the same guard instead of decoding the pixels,
+  reporting the extent the decode would produce (a quarter-turned Exif, or a
+  container's own rotate/crop, included).
+
+The `read_image` tool (in `core`) reads a file from disk, normalizes it (resize
+to ≤2000px, re-encode to PNG/JPEG under a decompression-bomb guard), reports a
+text handle, and feeds it to a **vision-capable model** as image input on the
+next request. An optional `region` argument (fractions of the image) reads just
+a sub-rectangle — cropped from the decoded pixels, or rendered region-only for
+SVG — so a small crop reaches the model at native resolution instead of the
+≤2000px downscale, without writing a cropped copy to disk.
+
+The normalized bytes are stored durably in the `session_attachments` table —
+kept out of the compressed turn blob, so the source file can disappear without
+breaking later turns — and the request builder attaches those stored bytes
+directly on every request, with no re-read or re-normalization. Each provider's
+wire format is supported (OpenAI chat `image_url`, Responses `input_image`,
+Anthropic `image`, Google `inline_data`), and a **vision gate**
+(`supports_vision` from the models.dev catalog, overridable via the overlay)
+ensures images are never sent to a text-only model — they degrade to a text
+placeholder instead. Vision support is per-model: pick a vision-capable model
+(e.g. `deepseek-v4-flash-vision-exp`) and call `read_image` with a path.
+
+Image bytes never ride the session snapshots: a snapshot carries only the
+reference metadata (path, mime, dimensions) and the client fetches the bytes
+**on demand** when it renders the image. `display_image`, `generate_image`, and
+`retrieve_webpage` screenshots land in `Turn::displayed_images` and persist in
+the same `session_attachments` table; vision-input and displayed images are both
+delivered to clients on demand through one `GetImage` request the daemon
+answers from the DB (the TUI fetches when it scrolls the image into view). That
+lets the TUI show you the exact normalized image the model saw — even after the
+model-side decay gate stops re-attaching it to later requests.
+
+`display_image` is the input tool's output-side counterpart: it renders an
+image *out* to you.
+
+## Image generation and editing
+
+The **image** tool group (activated with `load_tools image`) holds two tools:
+`generate_image` produces an image from a text prompt, and `edit_image`
+modifies one or more existing images according to a text prompt
+(image-to-image). Each `edit_image` input is either a local file path or a
+**session reference** to an image already in the conversation — `@last` (the
+most recent image, e.g. one the user just shared or a previous
+`generate_image`/`edit_image` produced), or `@display:<turn>:<index>` /
+`@result:<turn>:<call_id>` for an explicit one.
+
+Both tools go through the session's image-capable provider account — the OpenAI
+Images API, xAI's `grok-imagine` Images API (OpenAI-protocol generation, but a
+JSON body on `/images/edits` for editing), Google's Gemini image models (which
+generate and edit through the `generateContent` API, with the input images sent
+as `inlineData` parts of the request), and fal.ai in v1. The Zhipu/z.ai Images
+backend is generation-only, and Anthropic has no image backend.
+
+When no explicit model is passed, the daemon picks among the provider's
+catalog-verified *generation* models for `generate_image` and its
+catalog-verified *edit-capable* models for `edit_image`, by priority (gpt-image
+> imagen > gemini-image > flux > dalle-e). Edit capability is overlay-only
+policy (models.dev carries no edit modality), and `edit_image` fails closed
+when the resolved provider pins no edit-capable model.
+
+On providers and models that support inpainting, `edit_image` also accepts an
+optional `mask`: a PNG path whose **transparent** region is the area
+regenerated, while the opaque region is preserved.
+
+The returned bytes are displayed, persisted, and fed back to the model exactly
+like `display_image` images — so the model sees what it produced and can refine
+it on the next turn.
+
+## Reasoning round-trip
+
+Reasoning text is both *displayed* in the TUI (a collapsible per-turn
+"Reasoning" section) and, for several providers, *sent back* to the model on
+the next request — the tool-call loop otherwise fails with a 400. The daemon
+captures the provider's reasoning payload verbatim at the parse boundary (an
+opaque, provider-owned artifact), stores it on the turn, and re-emits it per
+provider rules on the next request:
+
+- **Anthropic** — thinking blocks (with encrypted `signature`) and
+  `redacted_thinking` blocks are echoed back, complete and unmodified,
+  alongside `tool_use` blocks (a missing or altered block is a 400).
+- **DeepSeek / Kimi (OpenAI-compatible chat)** — `reasoning_content` is passed
+  back on every assistant message when the model's catalog fact says the route
+  *requires its presence*, which some gateways demand even for a call that
+  produced no reasoning (the field then goes out empty). Presence is its own
+  catalog fact, separate from which field a route wants: a route can declare a
+  destination field without forcing it to appear on a message that has nothing
+  to echo, and can require the key's presence without naming a destination (the
+  chat default `reasoning_content` then goes out, empty). The declared field
+  always wins over the field a response happened to stream the text in, because
+  gateways exist that answer under `reasoning` while rejecting any history
+  without `reasoning_content`. On any echo-capable chat provider, a turn
+  recorded as reasoning-only (empty content, no tool calls) still echoes its
+  same-model reasoning text, so the history never ships a wholly empty assistant
+  message (the "must not be empty" 400 that broke a mid-session model switch,
+  e.g. deepseek → kimi); models pinned to "never replay" (e.g. Cerebras
+  gpt-oss) and the Responses API are left to the flag-only diagnostic instead.
+  A turn that produced no visible output at all — blank text, no tool calls, and
+  no reasoning to replay — is dropped from the request instead of being sent
+  empty; it stays in the transcript, but the model no longer receives a message
+  every provider rejects.
+- **OpenRouter / Kimi (structured `reasoning_details`)** — routes that declare
+  the structured array (OpenRouter's resellers, Ollama Cloud, a few gateways)
+  round-trip it as JSON rather than text. Consecutive text/summary entries of
+  one stream slot (equal `index`, or an `index` absent on both) are merged at
+  capture and encrypted entries stay discrete, while an unrecognised entry type
+  is preserved verbatim and replayed unchanged — the upstream requires the
+  returned sequence to match what the model produced, so nothing may be
+  dropped; unrecognised entries contribute nothing to the display text. A delta
+  that arrives double-encoded as a JSON string (some proxies do this) is decoded
+  once and folds exactly like a real array; a value that is still not an array
+  or object is ignored and logged by kind alone. The display text is derived
+  from the text/summary entries when no scalar field streamed, and an
+  encrypted-only turn still counts as output. The live display comes from one
+  channel only — whichever channel produced a fragment first owns it for the
+  rest of the turn, so a route that populates both does not show the same
+  reasoning twice. The rule is symmetric (scalar-then-structured is as legal as
+  structured-then-scalar), a chunk carrying both lets the structured entries
+  claim first, and the losing channel is still captured for the artifact and as
+  the display fallback. On replay the OpenRouter `reasoning.*` entries are sent
+  back verbatim (index, format, signature intact) while bare Kimi-shaped entries
+  are rebuilt without the stream-only `index`, and the array is the only
+  reasoning field that message carries (no scalar mirror is invented beside
+  it). A details route replays the array whenever there is one to replay and
+  omits the key entirely when there is not (no unverified empty array is
+  invented; the array is a destination, not a presence requirement), while a
+  scalar payload that was observed on a structured route is replayed as one
+  `reasoning.text` entry instead of being discarded. The payload is capped per
+  turn, small because it is replayed on every later request of the tool loop
+  (dropped and logged rather than failing the request), and the total replayed
+  across a request is bounded separately in behaviour by that same number: the
+  history is walked newest-first, the most recent turn's artifact always
+  replays, and each older one replays only while the accepted bytes stay within
+  the request budget. A turn over budget still goes out under the route's echo
+  rules with the key present and its payload dropped, so a long tool loop never
+  builds a body the provider rejects.
+- **Gemini** — the encrypted thought-step `thoughtSignature` values are sent
+  back (the summary text stays display-only).
+- **OpenAI / xAI Responses** — reasoning continuity is chained across user turns
+  via `previous_response_id` (the server retains the reasoning items in the
+  chain; a fresh chained turn sends only the new user message, and opaque
+  reasoning items are re-emitted into `input` on non-chained conversions). The
+  **ChatGPT/Codex** provider is the stateless exception: its backend keeps no
+  transcript and honours no chain, so the request asks for
+  `include: ["reasoning.encrypted_content"]` and every captured reasoning item
+  (encrypted payload included) is replayed into `input` on the next turn
+  instead.
+
+Display-only reasoning (providers/fields that expose no reusable payload) is
+never replayed. Artifacts are model-bound: after a mid-session model switch
+(`/model`), old turns' reasoning is **not** replayed — a turn produced under the
+previous model never has its payload sent to the new one.
 
 ## Multiple live sessions
 
-Each server can run multiple sessions simultaneously (limited only by system
-resources). Rather than a multi-session terminal multiplexor, you manage all
-your sessions directly from a client program. Sessions have undo/redo
-functionality: if an LLM is mis-prompted, it's often better to remove the
-prompt than to prompt more to try to "fix it".
+Each server can run multiple sessions simultaneously, limited only by system
+resources. Rather than a multi-session terminal multiplexor, you manage all
+your sessions directly from a client program.
+
+Sessions can read each other's conversations: the `read_session` tool returns
+another session's user messages, assistant responses, and reasoning text (given
+its ID from `list_sessions`), so a result researched in one session can be
+reused in another. It reads the most recent turns by default and reports the
+assistant's displayed reasoning, but never the raw tool input/output or the
+opaque reasoning artifacts (encrypted provider blobs / thinking blocks) — those
+stay inside the daemon.
+
+Sessions have undo/redo functionality: if an LLM is mis-prompted, it's often
+better to remove the prompt than to prompt more to try to "fix it".
 
 ## Context files
 
@@ -1324,20 +2133,34 @@ connect and disconnect at any time.
   Internet.
 - `choreo-tui` starts a local daemon automatically when it cannot reach one.
 - When connecting remotely, clients use **Noise** encrypted TCP — **IK**
-  against a pinned server key, **XX** first-contact mode otherwise.
+  against the server key the client has pinned, or **XX** for first contact,
+  when the client does not yet know the server's key.
+- Because the daemon can live anywhere and is reachable over encrypted TCP, it
+  can be driven from mobile devices too — e.g. chatting with your agent on the
+  go via the `choreo-im` Telegram bridge.
 - Daemons will also be able to connect to each other — acting as a client of
   another daemon to hand off sessions over Noise encrypted TCP and deploy work
   elsewhere (planned; not yet implemented).
 
+The primary client is **`choreo-tui`**, a full-screen terminal UI; `choreo-gui`
+(desktop/Android/iOS), `choreo-im` (instant-messaging bridge) and `choreo-acp`
+(ACP bridge) are the other clients in development.
+
 Client/server communication is encoded with [MessagePack](https://msgpack.org/)
-(named mode, via `rmp-serde`).
+in **named** mode (via `rmp-serde`) — struct field names and enum variant names
+are part of the wire format, making the self-describing, compact binary format
+safe for the future mobile, web, and third-party clients it is designed to
+serve. Postcard remains only on internal Rust-only channels: the RISC-V
+VM↔host protocol and encrypted credential storage.
 
 ## Threading model
 
-The daemon uses **pure OS threads with message passing** (actor model) — no
-async code in its own logic, and shared mutable state kept to a few deliberate,
-localized exceptions rather than being the design's backbone. All I/O uses
-blocking `std` APIs on dedicated threads:
+The codebase uses **no async code** — it runs on real kernel threads with event
+loops and message passing, and stays event driven without polling. Mutable
+state is not shared between threads (except for the message passing); the
+daemon's shared mutable state is kept to a few deliberate, localized exceptions
+rather than being the design's backbone. All I/O uses blocking `std` APIs on
+dedicated threads:
 
 ```
 main()
@@ -1352,14 +2175,17 @@ main()
 ```
 
 This keeps the mental model simple — each thread owns its data — and avoids the
-complexity of async cancellation. The optional `choreo-blockchain` crate drives
-async clients (alloy/subxt for the EVM + Substrate tools) behind a tokio
-sidecar runtime that the daemon calls through synchronous `execute_*` entry
-points (which `block_on` internally); it is linked only with the `blockchain`
-feature. The daemon also runs a platform **power-events** monitor thread
-(suspend/resume, `choreo-power-events`) and tracks live provider sockets in
-`choreo-sockreg`, so a cancel or a system sleep can force-close a wedged
-connection.
+complexity of async cancellation. The one exception is the optional
+`blockchain` feature: the `choreo-blockchain` crate (linked only then) holds a
+tokio sidecar runtime for its async alloy/subxt clients, and the daemon calls
+its synchronous `execute_*` entry points (which `block_on` internally). The
+daemon also runs a platform **power-events** monitor thread (suspend/resume,
+`choreo-power-events`) and tracks live provider sockets in `choreo-sockreg`, so
+a cancel or a system sleep can force-close a wedged connection.
+
+`choreo-tui` is entirely event driven and runs in immediate mode: the terminal
+repaints the moment a keystroke or networking event arrives, with no maximum
+framerate and O(1) scrolling and O(1) streaming.
 
 ## Request flow
 
@@ -1391,26 +2217,26 @@ clients and bridges (`choreo-tui`, `choreo-gui`, `choreo-im`, `choreo-acp`,
 
 | Crate | Description |
 |---|---|
-| `choreographr` | Workspace root — declares only the daemon binary, selected by `default-run`; `default-members` keeps a bare `cargo build` producing daemon + TUI |
+| `choreographr` | Workspace root — declares only the daemon binary, selected by `default-run` (`cargo run -p choreographr` / `cargo install choreographr`); workspace `default-members = [".", "choreo-tui"]` keeps a bare `cargo build` at the root producing daemon + TUI |
 | `choreo-daemon` | The core engine — binary `choreographr`. Unix socket server that validates credentials, manages persistent sessions (with sub-sessions and working directories), runs requests with a tool-call loop, and streams responses. Daemon-to-daemon session hand-off is planned but not yet implemented |
-| `choreo-ai-protocols` | Provider protocols — OpenAI-compatible, Anthropic Messages, and Google Gemini clients, the `ProviderClient` trait, the image-generation adapters, and the provider catalog (200+ providers) |
+| `choreo-ai-protocols` | Provider protocols — OpenAI-compatible, Anthropic Messages, and Google Gemini clients, the `ProviderClient` trait, the image-generation adapters, and the provider catalog (208 providers) |
 | `choreo-blockchain` | Blockchain tools — EVM (alloy) and Substrate/Polkadot (subxt) read-only queries plus the tokio sidecar runtime they run on; pulled in by the daemon's `blockchain` feature (off by default) |
-| `choreo-content` | Coordination Platform client — Substrate chain writes (subxt via a tokio sidecar), indexer reads, IPFS add/cat, and content encode/decode; pulled in by the daemon's `content` feature (off by default) |
-| `choreo-image` | Image decode surface — raster decode with EXIF orientation baked in and embedded ICC profiles converted to sRGB (pure-Rust `moxcms`, fail-soft), HEIC decode (with a decompression-bomb guard), and SVG rasterization |
-| `choreo-sanitize` | Shared string-safety leaf — output sanitization (control chars, truncation, fenced-output safety) used across tools |
-| `choreo-shared` | Shared binary-facing helpers — the release name, clap styles, and the unified `-v`/`-q` logging policy every CLI crate uses |
-| `choreo-proto` | Framed binary protocol (MessagePack + length prefix) shared between clients and daemon |
-| `choreo-keystore` | X25519 keypair + ECDH/AES-256-GCM crypto library for encrypted credentials, the per-daemon keystore binding, and shared config paths |
+| `choreo-content` | Choreographr Coordination Platform client — publish/retract items, revisions, profiles, and account pins against a Substrate content registry (content on IPFS, revisions via an event indexer, signed writes on a subxt tokio sidecar), plus IPFS add/cat and content encode/decode; pulled in by the daemon's `content` feature (off by default) |
+| `choreo-image` | Leaf crate — the single raster and HEIC/HEIF decode path: EXIF orientation baked in for rasters, HEIC orientation applied by the `heifer` decoder from the container's own transforms, colour converted to sRGB on both paths (pure-Rust `moxcms`, fail-soft, for a raster's embedded ICC profile; `heifer`'s own decode for a HEIC's profile or `nclx` description) with structured `DecodeError`s and a decompression-bomb guard on HEIC; shared by the daemon and the TUI so the model and UI paths cannot drift. Also owns the SVG parse/rasterize policy (`usvg` + `resvg`) — one nesting-depth cap (256) for markup the workspace does not control, one process-wide font database, and straight-alpha RGBA out of the premultiplied rasterizer |
+| `choreo-sanitize` | Internal leaf crate — the single source of truth for the Unicode "spoofing" predicates (bidi/ZWSP escaping), plain output sanitization (control chars, truncation, fenced-output safety), and the shared tool-output byte budget + `...[truncated]` marker, used by the daemon, TUI, blockchain tools, and client |
+| `choreo-shared` | Shared binary-facing helpers — the release-name metadata (`release-name.txt`, compiled in for `--version` and the CI release title), the shared clap styling, and the unified `-v`/`-q` verbosity + log-level logging policy every CLI crate uses |
+| `choreo-proto` | Framed binary protocol (MessagePack named + length prefix) shared between clients and daemon |
+| `choreo-keystore` | X25519 keypair + ECDH/AES-256-GCM crypto library for encrypted credentials, the per-daemon unlock-key keystore binding, and shared config paths |
 | `choreo-transport` | Noise encrypted transport over TCP (IK + XX first-contact) with message fragmentation and per-chunk locking; sends and reads are deadline-bounded, and the read bounds fire on **no progress** rather than on elapsed time, so an idle but healthy connection is never cut. The handshake pattern is mixed into the Noise prologue (with a domain-separation tag), so both ends must agree on the mode and an intermediary rewriting the unauthenticated preamble fails the handshake instead of steering the connection onto another pattern |
-| `choreo-sockreg` | Live-socket registry — tracks provider connections (by fd) so the daemon can force-close a wedged reader on cancel or sleep, plus TCP keepalive tuning |
-| `choreo-power-events` | Platform suspend/resume notifications (Linux logind / macOS IORegisterForSystemPower) delivered as channel events |
+| `choreo-sockreg` | Leaf crate — live provider-socket registry (force-close + RAII deregistration: transports unregister on drop, so only live connections are listed; opportunistic prune stays as a backstop) and TCP keepalive tuning; every provider HTTP connection registers here so cancels/suspends can un-block wedged readers |
+| `choreo-power-events` | Leaf crate — platform suspend/wake notifications delivered as crossbeam events (logind on Linux, IOKit on macOS, user32 suspend/resume callbacks on Windows, inert fallback elsewhere); best-effort over `choreo-sockreg`'s kernel keepalives |
 | `choreo-tui` | Full-screen terminal UI client (ratatui + crossterm) |
-| `choreo-gui` | Desktop GUI client (Dioxus) |
+| `choreo-gui` | Desktop/Android/iOS GUI client (Slint 1.19 on the Skia renderer — one renderer for all three, no webview): desktop runs through the winit backend; Android is a NativeActivity packaged by Gradle + [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) from the `android/` project (`just gui-android` builds a debug APK, `just gui-android bundleRelease` the AAB Google Play needs); iOS builds via `scripts/build-ios.sh` + the `ios/` Xcode scaffold (Rust staticlib, `ios/main.m`, the Swift host). On iOS the GUI runs an embedded in-process daemon (Mobile tool policy, sandbox-safe) and can register the on-device tools — `clipboard_write`, `clipboard_read`, `open_url`, and `notify` — over a C-ABI bridge to the Swift host (`ios/IosToolHost.swift`), all Direct-only (not callable by the LLM) and permission-free; a toolbar toggle, "On-device tools", controls whether the bridge is handed to the embedded daemon, persists to `gui-settings.toml` in the app's config, and — because tool registration happens at daemon construction — takes effect on the next app start. Caveats: running the app still needs a Mac or a device (the Rust event loop boots at runtime, which a compile-check host cannot exercise); clipboard and `open_url` work in the iOS simulator, while local-notification behaviour differs (the simulator suppresses some presentations and the notification permission prompt timing varies); desktop and Android builds are unchanged — the setting, the bridge, and the tool group do not exist there |
 | `choreo-im` | Instant-messaging bridge (Telegram, with more platforms planned) — chat with your agent on the go; its own binary, not part of the prebuilt releases (`cargo build -p choreo-im`) |
-| `choreo-acp` | ACP bridge — translates the Agent Communication Protocol (JSON-RPC over stdin/stdout) into daemon messages so ACP-compatible editors (Claude Code, Cline, …) can drive sessions; its own binary (`cargo build -p choreo-acp`) |
-| `choreo-mcp` | MCP (Model Context Protocol) client, built on the official `rmcp` SDK — connects over a stdio subprocess or a remote Streamable HTTP endpoint, discovers their tools (with a live `subscriptions/listen` refresh), and dispatches deadline-bounded calls; library-only, linked via the daemon's `mcp` feature (on by default) |
+| `choreo-acp` | ACP (Agent Communication Protocol) bridge — translates JSON-RPC 2.0 over stdin/stdout into `choreo-proto` messages so ACP-compatible editors (Claude Code, Cline, …) can drive sessions; its own binary (`cargo build -p choreo-acp`) |
+| `choreo-mcp` | MCP (Model Context Protocol) client, built on the official `rmcp` SDK — connects over a stdio subprocess or a remote Streamable HTTP endpoint, negotiates the protocol era (`server/discover` with an `initialize` fallback), lists paginated tools, and dispatches cancellable, deadline-bounded, concurrency-capped calls behind a blocking facade (one dispatcher thread per server); streams server progress notifications as live output, drives the MRTR `input_required` retry loop, exposes a server's resources (list/read) as wrapper tools when the capability is declared, and opens a `subscriptions/listen` stream so a server that changes its tool or resource list refreshes the daemon's catalogue live (no restart). Tool names are sanitized to the provider-safe alphabet and capped at 64 chars (a stable hash suffix on collision), a server config can set a `cwd`, a `disabledTools` list, and a per-server log file (`mcp-<slug>.log`), and a server that requires authorization fails with an actionable message naming the static-token and OAuth paths. The stdio read path is capped (a single oversized frame drops the connection instead of allocating without limit), and each server's in-flight calls are bounded by `maxConcurrentCalls` (default 4). Library-only, linked via the daemon's `mcp` feature (on by default; an embedder opts out with `default-features = false`); ships no binary (its only `[[bin]]` is a test fixture server) |
 | `choreo-client-core` | Shared parsing, markdown, image assembly, and daemon-message dispatch for UI clients |
-| `choreo-markdown` | Markdown parser and HTML renderer (pulldown-cmark + ammonia) |
+| `choreo-markdown` | Markdown parser and HTML renderer (pulldown-cmark + ammonia), plus a LaTeX-math → Unicode pretty-printer (`render_math_pretty`); a `$…$` / `$$…$$` span is treated as math only when it *looks* like math (it carries a variable or TeX command, or a math operator with no natural-language word), so prose and figures containing `$` stay literal text |
 
 ## Wire protocol
 
@@ -1418,12 +2244,19 @@ Client/daemon communication is a framed binary protocol (MessagePack + length
 prefix), defined in `choreo-proto`. Remote connections are wrapped in the
 Noise encrypted transport from `choreo-transport` (IK against a pinned server
 key; XX first-contact mode on the current wire version — v9). Frames are capped
-at 64 MiB. The protocol is versioned: streaming is **lossless** — each client
-has an unbounded outbound queue with lag-based eviction, and an `Evicted` event
-informs a slow client of dropped state instead of silently truncating a
-session. Session snapshots carry only image **metadata**; displayed-image bytes
-are fetched on demand (`GetImage`/`Image`, protocol v6), sessions carry
-daemon-owned `pinned`/`archived` flags (v8) broadcast to every client, and live
+at 64 MiB. The protocol is versioned: streaming is **lossless** — the daemon
+never drops a broadcast message. Each connected client gets an unbounded queue
+drained by its own writer thread, so a slow client can never stall a session or
+the daemon loop; memory is bounded instead by **lag-based eviction** (per-client
+64 MiB cap, 512 MiB daemon-wide). A client that falls too far behind receives a
+best-effort `Evicted` advisory and is disconnected, reconciling on reconnect
+via the attach/snapshot path. Final turns ride a single `TurnAppended` delivery
+— a `SessionEvent` wrapped in the `DaemonMessageType::Session { session_id:
+Option<u64>, event }` envelope (protocol v4) — so the live stream and the
+recorded turn can never diverge. Session snapshots carry only image
+**metadata**; displayed-image bytes are fetched on demand (`GetImage`/`Image`,
+protocol v6), sessions carry daemon-owned `pinned`/`archived` flags (v8)
+broadcast to every client, and live
 MCP config reload and trust queries (`McpReload`/`McpTrust*`, v9) let a running
 daemon pick up `mcp.json` edits without a restart. Session history is
 compressed with zstd (schema 1→2 migration) so long-running sessions stay
@@ -1475,63 +2308,94 @@ Choreographr takes a defense-in-depth approach to security.
 
 ## Lock / unlock flow
 
-The daemon starts in a **locked** state — no credentials in memory. Each
-daemon has its own **keystore unlock key**: the first client to **bind**
-(`BindKeystore`) a fresh, unbound daemon generates the key and stores it in
-the daemon's keystore. After that, `/unlock` uses the stored key directly, and
-`/unlock <key>` records the key when unlocking an already-bound daemon, so the
-private key never has to be entered again.
+The daemon starts in a **locked** state — no credentials in memory — and only
+decrypts stored credentials into memory after an unlock. Each daemon's keystore
+is governed by **one client-held unlock key**: the client holds one per daemon
+in `known_servers.toml`, while the daemon stores only the derived public
+**binding**, created once via the `BindKeystore` wire path (TOFU-once, no
+rotation). The binding key is freshly generated by the client at auto-bind time
+and recorded in `known_servers.toml` before the bind is sent.
 
 The daemon's keystore has **three states** — `Unbound` (no binding yet),
 `Locked` (bound, no cleartext in memory), and `Unlocked`. The daemon is the
-authoritative source of this status: it pushes the current state to a client
-the moment the client connects and broadcasts each transition to every
-subscribed client, so the UI never has to infer the lock state from operation
-replies. A first-run client learns the daemon is unbound from this push and
-auto-binds immediately — a fresh daemon is never a dead end.
+authoritative source of this status: it pushes
+`DaemonMessageType::Keystore { state }` (`Unbound`/`Locked`/`Unlocked`) to each
+freshly-connecting client at subscribe time and to all activity subscribers on
+every transition, so the UI never has to infer the lock state from operation
+replies. `Unbound` is what lets a first-run client auto-bind; `Locked` and
+`Unlocked` drive the banner. The TUI latches this into a persistent
+`keystore_locked` flag that drives a status-bar banner (`🔒 keystore locked`)
+which survives every keypress, shows the locked state at startup, rejects
+prompts to a locked daemon with clear "daemon is locked — unlock it first"
+feedback instead of silent failure, and suppresses the `X / ?` context readout
+while credentials are not loaded. One client unlocking (or locking) updates
+every other connected UI immediately.
 
-- Credentials are encrypted **per-credential** with ECDH (X25519) + HKDF +
-  AES-256-GCM; only the holder of the private key can decrypt them.
-- Binding goes through `BindKeystore` only — `Unlock` and `AddCredential` are
-  **verify-only** (they check a key against the bound keystore; they never
-  install a new one).
-- Frontends auto-bind a fresh, unbound daemon and confirm once it reports
-  `Bound`. A client that connects with no stored key mints one and probes with
-  a verify-only `BindKeystore` — an already-bound daemon never gets its
-  binding overwritten; a fresh one is adopted. Auto-binding is triggered by
-  the daemon's authoritative unbound status push, so it works on a genuine
-  first run (where neither the client nor the daemon has ever seen a key).
+- Auto-binding happens once per connection when a client sees the daemon's
+  `Unbound` status: it mints a fresh 32-byte key with its CSPRNG, records it
+  in `known_servers.toml` **pre-send** (an unbound daemon adopts whatever key
+  arrives first, so the record matches the binding even if the confirmation is
+  lost), and sends `ClientMessageType::BindKeystore`; the daemon adopts the key
+  (loud `KEYSTORE BOUND` log), replies `Bound`, and is unlocked. Auto-binding
+  is triggered by the daemon's authoritative unbound status push, so it works
+  on a genuine first run where neither side has ever seen a key. There is no
+  `/bind-key` command — binding is never user-triggered.
+- `BindKeystore` is the **only** path that creates a binding: it adopts the
+  key on an unbound keystore, and on an already-bound daemon it merely verifies
+  it against the existing binding (a bound binding is never overwritten).
+- Once bound, clients resolve their per-daemon unlock key (the stored
+  per-daemon key, else the legacy raw `identity.pk` file, which is copied into
+  the store on first use and never deleted) and send it via
+  `ClientMessageType::Unlock`. Unlock is strictly **verify-only** — it verifies
+  against the binding (`KeystoreUnbound` means "no binding yet"; `LockedError`
+  means "bound but wrong key") and never creates one — and the daemon decrypts
+  all stored credential blobs into memory on a match. Pre-held keys (a stored
+  per-daemon key or the legacy `identity.pk` file) only verify existing
+  bindings; they never create one.
+- Keys are recorded into `known_servers.toml` only on the daemon's targeted
+  confirmation (`Unlocked` / `Bound`), except the auto-bind key recorded
+  pre-send; nothing is ever auto-deleted (`KnownServers::remove(addr)` re-pair
+  is the only removal path).
+- **Multi-client provisioning:** the first client to connect to a fresh daemon
+  binds it with a minted key; other clients get `LockedError` until the key is
+  shared out-of-band (add `unlock_key` to their `known_servers.toml` entry, or
+  use `/unlock <base64-key>`). Resetting the daemon's database invalidates its
+  binding; the next connect auto-binds a fresh key.
 - `/lock` destroys all in-memory credentials and returns the daemon to the
   locked state. An unlock that fails partway (e.g. a corrupt accounts file)
-  commits nothing — every fallible step runs on local state first, so
-  freshly decrypted credentials can never leak into a daemon that still
-  reports itself locked.
+  commits nothing — every fallible step runs on local state first, so freshly
+  decrypted credentials can never leak into a daemon that still reports itself
+  locked.
 - The private key is zeroized after use.
 - Lock/unlock does not interrupt session browsing — credentials are only needed
   at prompt time.
 - Remote connections (over TCP) use a **Noise** handshake with X25519 key
   agreement — **IK** when the server's key is pinned, and **XX** first-contact
-  mode when it is not (see [Client trust & access control](#client-trust-access-control)).
+  mode when it is not (see
+  [Client trust & access control](#client-trust-access-control)).
 
 ## Credential storage
 
 | Item | Location |
 |---|---|
 | Transport secret key | `~/.config/choreographr/transport.sec` |
-| Transport public key | derived from `transport.sec` on load — no file on disk; print it with `choreographr pubkey` |
+| Transport public key | derived from `transport.sec` on load — no file on disk (see [Client trust & access control](#client-trust-access-control)) |
 | Encrypted credentials | `redb` database (`~/.local/share/choreographr/state.redb`) |
-| Keystore unlock key | stored in the daemon's keystore (see [Lock / unlock flow](#lock-unlock-flow)) |
-| Pinned servers | `~/.config/choreographr/known_servers.toml` |
+| Keystore unlock key & pinned servers | `~/.config/choreographr/known_servers.toml` (one client-held unlock key per daemon; the daemon stores only the derived public binding) |
+| Legacy unlock fallback | `identity.pk` — raw key file, copied into the store on first use and never deleted |
 | Authorized clients | `~/.config/choreographr/authorized_clients.toml` |
 
-Credentials are encrypted per-credential with the daemon's X25519 public key,
-so the encrypted blobs are useless without the private key.
+Credentials are encrypted **per-credential** with ECDH (X25519) + HKDF +
+AES-256-GCM to the daemon's keystore public key (derived from the client-held
+unlock key), so the encrypted blobs are useless without the private key.
 
 A credential enters through the daemon, never around it: the client sends a
-**typed** credential value (API key, X tokens, or OAuth grant) and the daemon
-encrypts it to its own binding public key before it touches disk, so no key
-material rides the add path. An add requires an already-unlocked keystore — a
-locked daemon refuses it rather than unlocking itself.
+**typed** credential value (API key, X tokens, or OAuth grant) and no key at
+all; the daemon encrypts each incoming `AddCredential` plaintext to its own
+binding public key before it touches disk, so no key material rides the add
+path. An add requires an already-unlocked keystore — a locked daemon refuses it
+with `CredentialAddFailed` rather than unlocking itself and does not change
+lock state.
 
 ## Owner-only local trust
 
@@ -1550,10 +2414,12 @@ copies. The transport **public** key is not a file at all: it is derived from
 `transport.sec` on every load, so a stale or truncated copy cannot exist to be
 pinned against. Two hardening details matter:
 
-- `known_servers.toml` is opened `O_NOFOLLOW` and owner-checked **before** it is
-  parsed. A `pubkey` pin steers the next Noise IK handshake, so a planted file
-  could otherwise pin an attacker's server and capture credentials. A refused
-  file degrades to the empty store (re-confirmed first contact).
+- `known_servers.toml` is written and read `0600`, opened with `O_NOFOLLOW` on
+  both paths, and checked to be a regular file owned by the current user
+  **before** it is parsed; a symlink or foreign-owned file is refused. A
+  `pubkey` pin steers the next Noise IK handshake, so a planted file could
+  otherwise pin an attacker's server and capture credentials. A refused read
+  degrades to the empty store (re-confirmed first contact).
 - A directory owned by another user is **refused outright** rather than warned
   about and used anyway — a foreign-owned directory lets that user enumerate or
   swap the socket and store files. Private modes are applied through an
@@ -1567,19 +2433,47 @@ kinds, lengths, and counts instead.
 
 ## Client trust & access control
 
-Remote connections are mutually authenticated. On first contact — before the
-server's public key is pinned — the client uses Noise **XX**: the handshake
-carries the server's static key, which the client renders as a **fingerprint**
-for out-of-band confirmation and records in `known_servers.toml`. Later
-connections use Noise **IK** against the pinned key, and a mismatch is refused
-with a clear failure rather than a silent reconnect.
+Remote connections (over TCP) are mutually authenticated via the **Noise**
+handshake with X25519 key agreement, giving an authenticated, encrypted
+transport for clients such as `choreo-gui` (via `--tcp-addr` /
+`--server-pubkey <base64>`). TCP wire v5 prepends a 1-byte handshake-mode
+preamble: `0x01` selects Noise **IK** (the normal mode, where the client
+already knows the server's pinned public key) and `0x02` selects Noise **XX**
+first contact, where the client does not yet know the server's key — the
+handshake reveals it, the client verifies its base64 public key out-of-band
+before any protocol traffic (in particular the `Unlock` that carries the
+daemon's private key) is sent, and IK is used for every connection after that.
+The mode byte is cleartext, but the handshake binds it into the Noise prologue,
+so the flow a connection runs is the one its client chose: a rewritten byte
+fails both ends' handshakes instead of switching modes.
+
+Client-side trust follows the SSH `known_hosts` model: the daemon's key is
+learned on first contact via the XX probe and confirmed by comparing its base64
+public key with the daemon operator, then pinned to
+`~/.config/choreographr/known_servers.toml`. Every later connection
+authenticates against the pin, and a changed server key fails **LOUDLY** with
+the pinned public key and re-pair guidance (`--trust-pubkey <base64>`
+pre-approves a key for headless clients). That file also carries the per-daemon
+private unlock keys (its owner-only permissions are covered in
+[Owner-only local trust](#owner-only-local-trust)).
 
 The daemon also keeps a client **allow-list** in `authorized_clients.toml`,
-hot-reloaded from disk. A client with no local access can be enrolled with
-`/acl add` from an already-authorized connection, or with the
-`choreographr acl-add` subcommand; `choreographr fingerprint` prints the
-daemon's own fingerprint. The TUI refuses to start against an unauthorized
-daemon and never crashes on a connection error.
+hot-reloaded from disk. Client keys are provisioned out of band into that file;
+adding a client key takes effect on the next connect attempt without restarting
+the daemon. A missing or unparseable file during a reload keeps the current
+keys, and only a valid rewrite — including an intentionally empty one — changes
+authorization. Two enrollment mechanisms share the same file and lock
+discipline: `choreographr acl-add <base64-pubkey>` (local CLI, works while the
+daemon is locked, needs no socket) and `/acl add <base64-pubkey>` from a TUI/GUI
+connected over the **local Unix socket** (remote clients are refused — the
+approver for a trust decision must be at the machine). The daemon broadcasts an
+`AclUpdated` count to connected clients on every change. The TUI refuses to
+start against an unauthorized daemon and never crashes on a connection error.
+
+Either side's public key is obtained with `choreographr pubkey` on that machine,
+which prints it as one base64 line on stdout and — being a read-only export —
+never creates an identity: the daemon derives its public key from
+`transport.sec` and writes no public-key file.
 
 ## MCP servers
 
@@ -1659,8 +2553,9 @@ example, if the shell tool is enabled). An OS-level sandbox is planned:
 
 - Keep the shell tool disabled and do everything through the VM for maximum
   control and observability.
-- Bind and unlock the daemon once; the per-daemon keystore key is stored, so
-  the private key is not re-entered on every start.
+- Bind and unlock the daemon once; the per-daemon unlock key is stored
+  client-side in `known_servers.toml`, so the private key is not re-entered on
+  every start.
 - Lock the daemon (`/lock`) when you're done for the day.
 - Gate the sensitive `debug` / `blockchain` groups behind `load_tools`; only
   `core`, `git`, and `shell` are active by default.
@@ -1672,19 +2567,29 @@ example, if the shell tool is enabled). An OS-level sandbox is planned:
 The daemon can expose an OpenMetrics (Prometheus) endpoint:
 
 ```bash
-cargo run --release -p choreographr --features metrics -- --metrics-addr 127.0.0.1:9464
+cargo run --release -p choreographr -- --metrics-addr 127.0.0.1:9464
 ```
 
 When `--metrics-addr` is provided, a dedicated HTTP thread serves `GET /metrics`
 at the given address. Without the flag, no metrics server is started.
 
 The endpoint is compiled in via the `metrics` cargo feature, which is **off by
-default** — a plain build omits the Prometheus machinery entirely. Release
-binaries enable it explicitly, so installed binaries keep `/metrics`. Built
-without the feature, the daemon still accepts `--metrics-addr` but refuses to
-start with a clear error telling you to rebuild with `--features metrics`.
+default** — a plain build omits the Prometheus machinery entirely, and a build
+without the feature that is given `--metrics-addr` still accepts the flag but
+refuses to start with a clear error telling you to rebuild with
+`--features metrics`. To enable the endpoint:
+
+```bash
+cargo run --release -p choreographr --features metrics -- --metrics-addr 127.0.0.1:9464
+```
+
+Release binaries enable `metrics` explicitly via `scripts/release.sh`, so
+installed binaries keep `/metrics`.
 
 ## Metrics
+
+The endpoint exposes session counts, connection counts, request latency, API call
+latency, tool execution time, and error breakdowns:
 
 | Metric | Type | Labels | Description |
 |---|---|---|---|
@@ -1703,18 +2608,21 @@ start with a clear error telling you to rebuild with `--features metrics`.
 | `choreo_tool_execution_duration_seconds` | Histogram | `tool` | Per-tool execution time |
 | `choreo_api_call_duration_seconds` | Histogram | `model`, `endpoint` | API round-trip time |
 
-Process-level metrics (RSS, CPU, FD count) are also exposed via the
+Process-level metrics (RSS, CPU, file descriptors) are also exposed via the
 `prometheus` crate's `process` feature.
 
-All operations are atomic (no locks), and a dedicated thread serves the
-endpoint via `tiny_http`, polling the shutdown flag every second.
+All operations are atomic (no locks), and a dedicated thread serves the endpoint
+via `tiny_http`, polling the shutdown flag every second.
 
 
 ## Testing & development
 
 
-The recommended test runner is **cargo-nextest** (`cargo install cargo-nextest`),
-wrapped by cargo aliases:
+## Test runner
+
+The recommended test runner is **cargo-nextest** ([nexte.st](https://nexte.st);
+`cargo install cargo-nextest`, or `brew install nextest` on macOS), wrapped by
+cargo aliases:
 
 ```bash
 cargo test-fast           # unit tests (nextest; one process per test)
@@ -1722,6 +2630,21 @@ cargo test-lean           # unit tests with every optional feature off
 cargo test-integration    # integration tests — the #[ignore] suite
 cargo test-all            # unit + integration in one pass
 ```
+
+Nextest runs every test in its own process, in parallel across all cores, with
+per-test timeouts and retries; the aliases fail with "no such command" until it
+is on `PATH`. The unit-vs-integration split is the same as libtest's:
+integration tests live in crate-level `tests/` and are marked `#[ignore]`.
+
+`cargo test-lean` is the feature-off run: it compiles the workspace with every
+optional feature that is not in `default` disabled (metrics, blockchain,
+mimalloc) — the only configuration that builds the metrics no-op stub backend
+and the feature-off `--metrics-addr` startup refusal in `server/lifecycle.rs`,
+which the `--all-features` aliases never compile, so `test-lean` catches a stub
+drifting out of sync with the real backend. The MCP tool group is on by default,
+so `test-lean` compiles that real backend; the feature-off `McpManager` stub is
+exercised by the iOS build instead, which consumes `choreo-daemon` with
+`default-features = false`.
 
 Without nextest, the same suites run through plain libtest:
 
@@ -1737,22 +2660,359 @@ cargo clippy --workspace --all-targets   # lints
 cargo fmt --all                          # formatting
 ```
 
-The repo builds on **nightly** Rust by default (`rust-toolchain.toml`), so every
-`cargo` command picks up fast per-profile `-Z` flags automatically; stable is a
-supported opt-out via the `just build-stable` / `test-stable` recipes.
+### Nextest profile
 
-The workspace targets an MSRV of **1.100.0**, declared via `rust-version` in every
-crate manifest (inherited from `[workspace.package]`). Keep code and dependencies
-within this floor.
+The nextest profile lives in `.config/nextest.toml`: `fail-fast = false` (run
+the whole suite even after a failure) and a 120s `slow-timeout` that aborts any
+hung test. On a 16-core machine a warm `cargo test-all` clears the entire suite
+(~4,100 tests, unit + integration) in ~10s wall. `test-all` excludes
+`choreo-gui` (its Slint/Skia stack is too heavy for every gate run, matching its
+`default-members` exclusion); run its tests with `just test-gui`. Nextest wins
+on two fronts: it parallelizes across test binaries (libtest runs them one at a
+time) and runs every test in its own process — which is also why the
+one-binary-per-crate layout below costs nothing in isolation. Useful raw
+invocations:
+
+```bash
+cargo nextest run --workspace -E 'test(ignored)'        # filterset: integration only
+cargo nextest run --workspace --retries 2               # retry flaky tests
+cargo nextest run --workspace --partition count:1/2     # shard for CI
+```
+
+The `test-*` aliases bake in `--workspace`, so passing `-p <crate>` to them is
+rejected by cargo (conflicting flags) — run `cargo nextest run -p <crate>`
+directly to scope a run to a single crate.
+
+## Toolchains
+
+The repo builds on **nightly** Rust by default (`rust-toolchain.toml` pins
+`nightly`), so every `cargo` command — including per-crate ones such as
+`cargo check -p choreo-proto` or `cargo test -p choreo-sanitize` —
+automatically applies the fast per-profile `-Z` compiler flags
+(`-Zshare-generics` in dev, the parallel rustc frontend in dev and release). No
+opting in or remembering of flags is needed: a bare `cargo` command just builds
+fast. `rustup` auto-installs the pinned channel the first time `cargo` runs in
+the checkout.
+
+The source uses **no nightly-only features**, so the code also builds on any
+stable ≥ 1.100. Stable builds are a supported but explicit opt-out, because the
+nightly-only flags we wire in hard-block stable *Cargo*: use the `just` recipes,
+which temporarily strip those flags for one command and restore them:
+
+```bash
+just build-stable   # build on stable (release by default)
+just check-stable   # type-check on stable
+just test-stable    # unit tests on stable
+just msrv           # check the workspace on the declared MSRV floor itself
+```
+
+The MSRV floor is declared as `rust-version` in every crate manifest (inherited
+from `[workspace.package]`) and re-synced during the release preflight; keep code
+and dependencies within it. See
+[RELEASE.md](https://github.com/choreographr/choreographr/blob/master/RELEASE.md)
+for the preflight.
 
 ## Test infrastructure
 
 Tests use `UnixStream::pair()` for socket-less daemon↔client communication, and
 mock HTTP servers for API simulation. Test coverage spans the protocol layer,
-client core, daemon lifecycle, provider clients (SSE parsing,
-request construction, catalog lookups), and the TUI/GUI app state.
+client core, daemon lifecycle, provider clients (SSE parsing, request
+construction, catalog lookups), and the TUI/GUI app state.
+
+Each crate keeps its integration suite in ONE `tests/it/main.rs` binary (one
+module per test file), NOT one binary per file: cargo compiles each `tests/*.rs`
+into a separate binary that statically links the whole library, so a 33-file
+suite meant 33 relinks on every change. Nextest still runs every test in its own
+process, so the consolidation changes nothing observable (see `AGENTS.md`).
 
 See `ARCHITECTURE.md` for the test-runner and infrastructure details.
+
+### MCP conformance suite
+
+The MCP client is additionally checked against the official
+`@modelcontextprotocol/conformance` **client** suite: `just mcp-conformance`
+(or `scripts/mcp-conformance.sh`) builds the `mcp-conformance-client` harness
+and runs the pinned suite against it for **both protocol eras** — the stateful
+2025-11-25 wire and the stateless 2026-07-28 wire — diffed against the committed
+expected-failures baseline at
+`choreo-mcp/tests/conformance/expected-failures.yml`. It needs Node.js and
+network access, so it is a CI/release-time gate, not part of `pre-commit`. Every
+non-auth client scenario passes on both wires; the baseline records the OAuth
+scenarios (the bare conformance client connects with a static, unauthenticated
+transport and drives no sign-in, so it never gets past the server's 401
+challenge) and the un-advertised elicitation scenario. A new regression fails the
+run, and so does a baseline entry that has started passing, which is how the
+baseline shrinks as gaps are fixed.
+
+## Build from source
+
+Requires a [Rust toolchain](https://rustup.rs/) — minimum supported Rust version
+(MSRV) is **1.100.0** — and a [Zig toolchain](https://ziglang.org/) **0.17.1 or
+newer** (`brew install zig`), which `choreographr` needs to compile the `zlob`
+glob/walker dependency:
+
+```bash
+brew install zig
+cargo build --release
+```
+
+Start the daemon (info logging by default):
+
+```bash
+cargo run --release -p choreographr         # default log level: info
+cargo run --release -p choreographr -- -v   # debug
+cargo run --release -p choreographr -- -vv  # trace
+cargo run --release -p choreographr -- -q   # warnings only
+cargo run --release -p choreographr -- --log-file /tmp/choreo.log
+```
+
+Then a client — each is its own crate now:
+
+```bash
+cargo run --release -p choreo-tui      # terminal UI
+cargo run --release -p choreo-gui      # desktop app
+cargo run --release -p choreo-im       # IM bridge
+cargo run --release -p choreo-acp      # ACP bridge for editors
+```
+
+Each client accepts the same `-v`/`-q` flags and the same `--log-file` as the
+daemon. Log-file paths, stderr mirroring, `RUST_LOG`, and pruning are covered by
+[Configuration](@/agent/docs/configuration.md).
+
+`choreo-tui` also takes `--attach <SESSION_ID>` to open a specific session at
+startup (the CLI form of `/session switch <id>`), which lets a multiplexer or
+workspace manager resume on the exact session it was showing.
+
+### justfile
+
+A [`justfile`](https://github.com/choreographr/choreographr/blob/master/justfile)
+wraps the common workflows above — and the daemon run commands — in one place:
+`just` lists every recipe, and `just help` explains the prerequisites. Install
+`just` with `cargo install just` (or `brew install just` on macOS); the recipes
+require the same toolchain as [Build from source](#build-from-source) (cargo
+≥ 1.100 + zig), and nextest only where noted:
+
+```bash
+just preflight            # verify cargo + zig (+ optional nextest) are present
+just build                # cargo build --workspace (release by default)
+just check                # cargo check --workspace --all-targets (fastest CI signal)
+just check-macos          # macOS cross-compile gate: type-check every lib for aarch64-apple-darwin
+just check-windows        # Windows cross-compile gate: type-check every lib for x86_64-pc-windows-gnu
+just check-cross          # both foreign-target gates above in one command (check-windows + check-macos)
+
+just test                 # full suite via nextest (alias of just test-all)
+just test-fast            # unit tests via nextest
+just test-lean            # unit tests, every optional feature off (nextest)
+just test-integration     # integration tests (the #[ignore] suite) via nextest
+just test-libtest         # unit tests via libtest (no nextest required)
+just test-crate choreo-proto   # a single crate via nextest
+just test-gui             # the GUI crate alone (excluded from `test-all`/`test-fast`)
+just msrv                 # check the workspace on the declared MSRV floor (root Cargo.toml's `rust-version`)
+just coverage             # line coverage of the test-all suite (cargo-llvm-cov ≥ 0.9.1; extra args pass through, e.g. --html --open)
+just coverage-lcov        # the same as an lcov file + per-crate summary table (what the coverage CI job runs)
+
+just fmt                  # cargo fmt --all
+just clippy               # lint the workspace (all targets + features)
+just check-supply-chain   # dependency gate: deny.toml bans + RustSec advisories + cache scan
+just install-cargo-deny   # install the policy tool (cargo-deny) that check-supply-chain prefers
+just pre-commit           # the commit gate: clippy-strict + test-all + fmt
+just pre-release          # the release gate: preflight + release-state + fmt-check + clippy-strict + test-all + the supply-chain guard + crates.io token check, then push master + dispatch the release-workflow dry run
+just release-notes X.Y.Z  # preview the release notes, generated from commit messages by git-cliff
+just check-release-state  # release preflight: on master, clean, not behind origin/master
+just check-crates-io-token  # confirm the stored crates.io token authenticates (release preflight)
+just release-workflow-dry-run  # push master + kick the release workflow (workflow_dispatch; builds all platforms, creates no release)
+
+just daemon -v            # run the daemon with debug logging
+just tui / gui / im / acp # run the other clients (im takes e.g. `just im telegram`)
+```
+
+`just --set profile debug build` switches the build profile (default `release`);
+`CARGO_FLAGS` (env) appends flags to every cargo invocation. The nextest-backed
+recipes (`test`, `test-fast`, `test-lean`, `test-integration`, `test-all`,
+`test-crate`, `shard`, `retry`) fail with an install hint until `cargo-nextest`
+is on `PATH`. The coverage recipes additionally need cargo-llvm-cov ≥ 0.9.1 and
+the `llvm-tools-preview` component (`just install-cargo-llvm-cov` installs
+both); the `coverage` CI workflow runs `just coverage-lcov` and posts the
+per-crate table on each run's summary page.
+
+### Android (Termux) binaries
+
+The suite binaries (`choreographr`, `choreo-tui`) run under Termux on Android.
+[`scripts/build-android.sh`](https://github.com/choreographr/choreographr/blob/master/scripts/build-android.sh)
+cross-builds them via [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) and
+stages them in `target/android/<abi>/` — the staging tree that BOTH Termux
+release channels consume: `scripts/build-deb-termux.sh` packages it into the
+Termux-native `.deb` (`Architecture: aarch64`, files at Termux's real `$PREFIX`
+path `./data/data/com.termux/files/usr/bin/` — its dpkg installs against `/`
+with no chroot, so the package carries the absolute on-device path like
+upstream Termux packages do; no `Depends:`, no maintainer scripts — the
+release-page artifact), and the raw `adb push` flow below remains the tarball
+fallback. The staging lives under cargo's `target/`, not `dist/`, because
+`dist/` holds only final publishable artifacts. The build temporarily strips
+the workspace's per-profile `rustflags` (same mechanism as `just build-stable`)
+— profile rustflags apply regardless of `--target`, and `-C target-cpu=native`
+would emit host-CPU code that traps on Android devices. The scripts auto-detect
+common package-manager layouts (`/opt/android-ndk`, `/opt/android-sdk`) with no
+environment variables needed.
+
+#### One-time build-environment setup
+
+Principle: **nothing under `/opt` is ever modified** — package-manager trees
+(Arch: `/opt/android-ndk`, `/opt/android-sdk`) stay root-owned and read-only.
+The SDK that gradle and the `android` CLI write into lives in your home
+directory (`~/Android/Sdk`, Google's own default location), and the NDK is
+*read* from `/opt` via a symlink *inside your home SDK*. Arch package names are
+shown; on other distros use the Google NDK/cmdline-tools zips or distro
+packages.
+
+```bash
+# 1. Rust cross-compilation targets (needed for both workflows):
+rustup target add aarch64-linux-android x86_64-linux-android
+
+# 2. cargo-ndk — drives the NDK toolchain for the suite binaries:
+cargo install cargo-ndk
+
+# 3. Packages (Arch/AUR): gradle drives the GUI's Android build (see the
+#    note below); the rest are the NDK, the SDK cmdline-tools, and adb:
+paru -S android-ndk android-sdk-cmdline-tools-latest android-tools gradle
+
+# 4. A JDK for the gradle APK build (see note below) — JDK 17/21/25 all work;
+#    JDK 26+ does NOT (gradle's Groovy rejects class file major version 70):
+paru -S jdk21-openjdk
+
+# 5. User-owned SDK in the standard location (all unprivileged — the AUR
+#    cmdline-tools stay in /opt; we just borrow their binary via a symlink):
+mkdir -p ~/Android/Sdk/cmdline-tools
+ln -sfn /opt/android-sdk/cmdline-tools/latest ~/Android/Sdk/cmdline-tools/latest
+ln -sfn /opt/android-ndk ~/Android/Sdk/ndk/$(sed -n 's/^Pkg.Revision *= *//p' /opt/android-ndk/source.properties)
+export ANDROID_HOME="$HOME/Android/Sdk"   # persist in your shell config
+
+# 6. SDK components (unprivileged; the `android` CLI replaces sdkmanager and
+#    handles licenses automatically):
+android sdk install platforms/android-35 build-tools/36.0.0
+```
+
+> **JDK version note.** `just gui-android` runs gradle
+> (`android/build.gradle.kts`, AGP 9.5.3, which needs Gradle 9.6.0 or newer),
+> which fails under JDK 26+ with `BUG! exception in phase 'semantic analysis' …
+> Unsupported class file major version 70`. The recipe therefore auto-selects a
+> compatible JDK when `JAVA_HOME` is unset — preferring JDK 21 (LTS), then 25,
+> then 17 under `/usr/lib/jvm` — and falls back to the default `java` with a
+> warning. Set `JAVA_HOME` yourself if your JDK lives elsewhere (Nix, sdkman, …).
+
+If `ANDROID_HOME` is set in the shell config, the build scripts pick everything
+up automatically; there is no privileged step anywhere in the day-to-day
+workflow.
+
+#### Building
+
+```bash
+just android-check                        # dry run: verify prerequisites, print what would run
+just android-binaries                     # build aarch64 (arm64-v8a)
+just android-binaries -- --emulator       # also build x86_64 for the emulator
+just package-deb-termux                   # package target/android/arm64-v8a into the Termux .deb (no rebuild)
+just gui-android                          # cargo-ndk builds the choreo-gui cdylib into android/app/src/main/jniLibs, then Gradle packages a debug APK
+just gui-android bundleRelease            # the same, ending in the release AAB Google Play needs (the argument is the Gradle task)
+```
+
+Deploying the suite binaries to a Termux device:
+
+```bash
+# Option 1 — the .deb (built by `just package-deb-termux`; what the release
+# page ships). Push it, then install inside the Termux shell:
+adb push dist/choreographr-termux_*.deb /sdcard/choreo/
+# inside the Termux shell (adb cannot write Termux's private app dir):
+pkg install /sdcard/choreo/choreographr-termux_*.deb   # binaries land in $PREFIX/bin
+
+# Option 2 — the raw tarball fallback:
+adb push target/android/arm64-v8a/* /sdcard/choreo/
+# then inside the Termux shell (adb cannot write Termux's private app dir):
+cp /sdcard/choreo/* $PREFIX/bin/ && chmod +x \
+  $PREFIX/bin/choreographr $PREFIX/bin/choreo-tui
+```
+
+### Supply-chain security
+
+The workspace depends on `arrayref` (pinned at `0.3.9`) transitively — through
+`tiny-skia` → `usvg`/`resvg` for SVG rendering in the daemon and TUI, and
+`blake2b_simd` → `subxt` (blockchain feature). On 2026-08-20 the `arrayref`
+maintainer's crates.io account was compromised and `arrayref@0.3.10` was
+republished with a dependency on payload-downloading build scripts
+(RUSTSEC-2026-0260,
+[Rust blog](https://blog.rust-lang.org/2026/08/20/supply-chain-attack-on-arrayref/));
+it was live for ~86 minutes before deletion. The defenses below make that class
+of attack fail loudly instead of landing silently:
+
+- **Committed `Cargo.lock`** with package checksums is the first line: builds
+  resolve exactly what the lockfile pins. `just test-all`, `just clippy`, and
+  `scripts/release.sh` all pass `--locked`, so the committed lockfile is
+  authoritative and a silent regeneration fails instead of re-resolving against
+  the live registry.
+- **`deny.toml`** (enforced by `cargo-deny` via `just check-supply-chain`)
+  hard-bans every version from the 2026-08-20 attack (`arrayref@0.3.10`,
+  `internment@0.8.7`, `append-only-vec@0.1.9`, and the six deleted payload
+  crates `proc-macro1`/`proc-macro-en`/`aovine`/`arone`/`aronenao`/`tinymember`
+  by name), fails on any RustSec vulnerability or "malicious" advisory, and
+  restricts all sources to crates.io.
+- **`scripts/check-supply-chain.sh`** runs three layers: a scan of the local
+  `~/.cargo/registry` cache for the deleted malicious `.crate` files (the Rust
+  blog's own remediation `find` — neither cargo-deny nor cargo-audit can see
+  idle cache files), then `cargo-deny` (preferred) or, as a fallback,
+  `cargo-audit` plus a literal lockfile scan. It is a release guard: the release
+  workflow runs it before publishing, and `just check-supply-chain` runs it
+  locally.
+
+RustSec advisories for the attack (`RUSTSEC-2026-0260` and friends) are in the
+advisory database cargo-deny/cargo-audit fetch automatically, so any future
+introduction of a flagged crate also fails the gate. For the strongest — and
+heaviest — hardening, `cargo vendor` plus a `[source]` replacement in
+`.cargo/config.toml` would make builds bit-for-bit reproducible from a
+checked-in dependency snapshot; it is intentionally not enabled (repo size).
+
+## Packaging & releases
+
+Release tooling lives in
+[`scripts/`](https://github.com/choreographr/choreographr/tree/master/scripts)
+and the packaging assets it consumes in
+[`packaging/`](https://github.com/choreographr/choreographr/tree/master/packaging)
+— see
+[`packaging/README.md`](https://github.com/choreographr/choreographr/blob/master/packaging/README.md)
+for the per-asset breakdown. The end-to-end runbook for cutting a release
+(crates.io publish, the build hosts, GitHub release, Homebrew/AUR/choreographr.com
+updates) is
+[`RELEASE.md`](https://github.com/choreographr/choreographr/blob/master/RELEASE.md).
+The one-command flow is:
+
+```bash
+just release                # dry-run: build, tarball, SHA256SUMS, .deb/.rpm (never uploads)
+just release-upload         # also run `gh release create`
+just release-allow-dirty    # dry-run from a dirty tree (staged-but-uncommitted changes)
+just release-tap            # dry-run: bump the Homebrew tap formula from dist/ (never pushes)
+just release-tap -- --push  # commit + push the tap bump to choreographr/homebrew-choreographr
+just smoke-test             # validate the tarball `just release` just built
+just package-deb / package-rpm   # rebuild only the .deb / .rpm from existing artifacts
+just install                # run the pinned-version installer locally (not via curl|sh)
+```
+
+Equivalently, invoke the scripts directly:
+
+```bash
+scripts/release.sh                 # dry-run: build, tarball, SHA256SUMS, .deb/.rpm
+scripts/release.sh --upload        # also run `gh release create` (never uploads by default)
+scripts/update-homebrew-tap.sh     # dry-run: bump the tap formula (never pushes)
+scripts/update-homebrew-tap.sh --push   # commit + push to choreographr/homebrew-choreographr
+scripts/smoke-test.sh dist/choreographr-<version>-x86_64-unknown-linux-gnu.tar.gz
+```
+
+Prebuilt installs (no Rust toolchain needed) use `scripts/install.sh`, which
+pins the version and verifies a SHA-256 checksum before extracting the shipped
+binaries (`choreographr choreo-tui` — `choreo-mcp` is a library-only crate and
+ships no binary; the `choreo-im`/`choreo-acp` bridges are feature-gated and
+source-build only). On Linux it also checks that the host's GNU libc is >= 2.28
+and errors on hosts without GNU libc (musl-based systems). The systemd unit /
+launchd agent is installed but **never auto-enabled** — the daemon is a user
+service and starting it is an explicit choice (`systemctl --user enable --now
+choreographr`).
 
 
 ## Troubleshooting
@@ -1762,11 +3022,15 @@ See `ARCHITECTURE.md` for the test-runner and infrastructure details.
 
 - `choreo-tui` writes its diagnostics to
   `$XDG_STATE_HOME/choreographr/tui-<pid>.log` (falling back to the platform temp
-  directory) — check there for client-side issues.
-- The daemon logs to stderr; use `-v`/`-vv` for more detail (CLI flags take
-  precedence over `RUST_LOG`). A TUI-autostarted daemon logs to a per-process
-  file (`$XDG_STATE_HOME/choreographr/daemon-<pid>.log`, else the temp dir); pass
-  `--log-file <path>` to write logs elsewhere when starting it yourself.
+  dir) — check there for client-side issues.
+- The daemon writes `$XDG_STATE_HOME/choreographr/daemon-<pid>.log` under no base
+  dir, or `{base}/log/daemon-<pid>.log` under `--base-dir`, and also mirrors to
+  stderr (journald captures that for the service unit); the first line of every run
+  prints the exact path. A TUI-autostarted daemon logs to a per-process file (else
+  the temp dir); pass `--log-file <path>` to write logs elsewhere when starting it
+  yourself.
+- Use `-v`/`-vv` for more detail, or set `RUST_LOG`. Every binary takes the same
+  `-v`/`-q` flags, and explicit flags win over `RUST_LOG`.
 
 ## Common issues
 
@@ -1814,6 +3078,89 @@ on [GitHub](https://github.com/choreographr/choreographr).
 
 ## FAQ
 
+
+
+## Roadmap
+
+
+Planned functionality for Choreographr. These features are not implemented unless
+noted otherwise.
+
+## Extensions
+
+Extensions communicate with the Choreographr server via a local socket. They
+will be able to hook into the operation of the server, for example to expose new
+tool calls — similar to MCP (which is also supported). There will be blockchain
+extensions that enable reading and writing to EVM, Solana, and Polkadot
+blockchains.
+
+## Stored VM programs
+
+Once the tool call ABI has stabilized, it will be possible for compiled Rust
+programs to be stored and executed when necessary.
+
+## Cron
+
+Programs will be able to run automatically at designated times.
+
+## Sandboxing
+
+While the VM itself is a perfect sandbox, tools are executed outside of this
+sandbox — for example, if the shell tool is enabled. An OS-level sandbox will be
+required.
+
+On Linux, [Landlock](https://landlock.io/) will be used. On macOS,
+[Seatbelt](https://theapplewiki.com/wiki/Dev:Seatbelt). Windows does not have a
+good solution for this yet.
+
+## Advanced Context Management
+
+The session context needs to be divided between permanent and temporary
+context. Permanent context should be append-only (except when undoing), which
+ensures the maximum cache hit rate.
+
+Currently, as with most AI agents, if the LLM wants to see a file it issues the
+`read_file` tool. This adds the file permanently into the session context. A
+better solution is to have an `add_to_context` tool with the option to add it to
+the permanent or temporary context. If it is added to the temporary context it
+can be removed later by a `remove_from_context` tool.
+
+## Git Worktree Support
+
+**Status: planned — not yet implemented.** Subsessions currently run in series
+in the shared working tree (see
+[AGENTS.md → Task Execution](https://github.com/choreographr/choreographr/blob/master/AGENTS.md));
+the design below is what is intended to be built on top of that.
+
+To get the most out of subsessions, they need to run in parallel on the same
+codebase. The problem is that they will interfere with each other's work. The
+solution is for each subsession to work on its own branch in its own directory.
+This is where [Git Worktrees](https://git-scm.com/docs/git-worktree) come in.
+Once a subsession has finished committing in its own branch, the parent session
+can merge it into its own branch. Any merge conflicts can be resolved by the LLM.
+
+The problem with worktrees is that programming languages such as Rust can have
+many gigabytes of build artifacts. If each worktree has to regenerate these it
+consumes CPU bandwidth, I/O bandwidth, storage space and is generally very slow.
+Copying the artifacts from the parent's tree reduces the CPU bandwidth, but is
+still a big problem.
+
+The solution is to use CoW filesystems such as
+[BTRFS](https://en.wikipedia.org/wiki/Btrfs) so the file is only copied if it is
+re-generated by the subsession.
+
+## Looping
+
+A common scenario in agentic coding is to manually "loop" over the codebase
+changes until a certain goal is met. For example, after a new feature has been
+implemented a new session can be prompted to check the changes for bugs,
+potential refactorings, optimizations, security issues. The LLM will then make
+some recommendations. It will then be prompted to implement these. Once this is
+complete a new session is created to do it again. This process repeats until the
+LLM says it is ready, or only complains about very minor issues.
+
+Choreographr will have an option to automate this process, so it can be left
+alone to complete the whole process without interaction.
 
 
 # Content

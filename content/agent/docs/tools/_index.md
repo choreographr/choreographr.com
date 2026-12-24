@@ -27,6 +27,9 @@ one does.
   (text-to-image) and `edit_image` (image-to-image).
 - **[Diagnostic tools](@/agent/docs/tools/diagnostics.md)** — `session_inspect`.
 - **[RISC-V VM tool](@/agent/docs/tools/riscv.md)** — `run_riscv`.
+- **[Coordination Platform tools](@/agent/docs/tools/content.md)** — publish and
+  retract items, revisions, profiles, and account pins on the Choreographr
+  Coordination Platform.
 
 ## How tools work
 
@@ -75,6 +78,7 @@ model can activate additional groups with `load_tools` and deactivate them with
 | `debug` | Read-only diagnostics and request dry-runs (`session_inspect`) | — |
 | `mcp/<slug>` | Tools exposed by a configured MCP server (one group per server) | — |
 | `blockchain` | EVM and Substrate/Polkadot blockchain queries (alloy/subxt) | — |
+| `content` | Choreographr Coordination Platform registry (publish/retract items, revisions, profiles, account pins) | — |
 
 > The `image` group holds `generate_image` and `edit_image` — both need an
 > account whose provider supports image generation (see
@@ -84,21 +88,47 @@ model can activate additional groups with `load_tools` and deactivate them with
 > `blockchain` group exists only when the daemon is built with the
 > `blockchain` cargo feature (the release binaries enable it). The tools live
 > in the `choreo-blockchain` crate, which also owns the tokio sidecar runtime
-> the alloy/subxt clients run on.
+> the alloy/subxt clients run on. The `content` group likewise exists only
+> when the daemon is built with the `content` cargo feature
+> (`--features content`, off by default), and its tools live in the
+> `choreo-content` crate.
 
 ## MCP servers
 
 Choreographr is an **MCP (Model Context Protocol) client**, built on the
 official [`rmcp`](https://crates.io/crates/rmcp) SDK. Each server's tools are
-exposed under an `mcp/<slug>` group — activate one with `load_tools` (MCP
-support is compiled into the default release binaries).
+exposed under an `mcp/<slug>` group — activate one with `load_tools` (the `mcp`
+cargo feature is on by default; an embedder opts out with
+`default-features = false`). A running daemon connects the enabled servers at
+startup and registers their tools. A server that changes its tool list
+refreshes the daemon's catalogue live, with no restart. Activate a server's
+tools with `load_tools ["mcp/<slug>"]`.
+
+### Configuration tiers
 
 Servers are configured in two tiers:
 
-- **Daemon tier** — `mcp.json` in the config directory, visible to every session.
-- **Project tier** — a `.mcp.json` at the project root (found by walking up from
-a session's working directory). Its servers are **gated behind trust**: they are
-read but never spawned until you run `/mcp trust`.
+- **Daemon tier** — `$XDG_CONFIG_HOME/choreographr/mcp.json`. Visible to every
+  session and trusted unconditionally (you wrote it); the daemon connects its
+  shared servers at startup and registers their tools.
+- **Project tier** — a `.mcp.json` at the project root, found by walking up
+  from a session's working directory to the git root (the first `.mcp.json`
+  wins). Visible only to that session's project: a session sees the daemon-tier
+  servers plus its own project's, and a project server of the same slug
+  replaces the daemon-tier one for that session — but only while it actually
+  connects (a project entry that fails to connect leaves the daemon-tier server
+  in place, and an untrusted project never suppresses a daemon-tier
+  `shared = false` server). There is no project tier without a working
+  directory.
+
+A project's `.mcp.json` travels with a checkout you may not have written, so
+its servers — and any `${VAR}` expansion they request — are **gated behind
+trust**: the file is read so `/mcp` can report what is ignored, but never
+spawned or expanded until you trust the root with `/mcp trust`. Trust is
+whole-project, keyed on the exact project root, and stored in
+`$XDG_CONFIG_HOME/choreographr/trust.toml`.
+
+### Server entries
 
 Each entry is a named server under `mcpServers`. A stdio server sets `command`
 (plus optional `args`/`env`/`cwd`); a remote server sets `url` (plus optional
@@ -113,15 +143,50 @@ Each entry is a named server under `mcpServers`. A stdio server sets `command`
 }
 ```
 
-Manage them with the `choreographr mcp` CLI (`list`, `add`, `remove`,
-`reconnect`, `reload`) or the in-TUI `/mcp` commands (see
-[Slash commands](@/agent/docs/slash-commands.md#mcp-servers)). A server that
-changes its tool list refreshes the daemon's catalogue live, with no restart.
-Activate a server's tools with `load_tools ["mcp/<slug>"]`.
+The per-server keys (all optional except `command`/`url`) are:
 
-A server that needs credentials takes a static token in `headers`, or an
-interactive OAuth sign-in. Declare the latter with an `oauth` block — all fields
-optional:
+- `enabled`, `transport` (`auto`/`stdio`/`http`), and `protocol`
+  (`auto`/`legacy`/`modern`);
+- `timeout` (seconds) and `maxConcurrentCalls`;
+- `maxRestarts` — consecutive transport-rebuild attempts before the server is
+  left alone until its next call; `0` disables automatic reconnect;
+- `disabledTools` — tool names to hide;
+- `shared` — default `true`; `false` gives a stateful server a private
+  connection per session that uses it instead of one pooled connection;
+- `cwd` (stdio servers only; a leading `~` is expanded).
+
+`${VAR}` references in `env`/`headers` values are expanded from the
+environment (a project's values only when its root is trusted). A stdio server
+inherits the daemon's environment with the code-injection variables (`LD_*`,
+`DYLD_*`, `PYTHONPATH`, `PERL5LIB`, `RUBYLIB`) stripped — do not rely on the
+daemon's environment to carry secrets to a server; set what it needs via that
+server's `env`. Each stdio server's `stderr` is captured into a per-server log
+file (`mcp-<slug>.log` under the log/state directory, capped at 2 MiB, created
+owner-only on Unix).
+
+### Authentication and OAuth
+
+A remote server that needs credentials uses a static token in `headers`:
+
+```json
+{
+  "mcpServers": {
+    "docs": {
+      "url": "https://example.com/mcp",
+      "headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
+    }
+  }
+}
+```
+
+A remote server that requires an interactive OAuth sign-in declares an `oauth`
+block — all fields optional: `clientId` for an authorization server with no
+dynamic client registration, `callbackPort`, `scopes`, `authorizationServer` to
+name the authorization server explicitly when it is not reachable through the
+resource's well-known paths, and `clientSecretEnv`, which names an
+**environment variable** holding a confidential client's secret — never a
+literal `clientSecret`, which a confidential client reads from the environment,
+not a repo-controlled config file:
 
 ```json
 {

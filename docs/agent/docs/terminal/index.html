@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -399,6 +399,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -453,6 +460,14 @@
       <a href="https://choreographr.com/agent/docs/faq/"
          class="text-night-200 hover:text-night-50">
         FAQ
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
       </a>
     </li>
     
@@ -599,25 +614,101 @@ limits, so an LLM-derived session title cannot spoof or reorder them.</p>
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<p>At startup the client identifies the terminal it is running in, the multiplexer
-or workspace manager hosting the pane, and the image protocol it actually
-negotiated, and records all of it in the TUI log.</p>
+<p>At startup the client identifies the terminal it is running in — its identity,
+version, platform, host layer (the multiplexer or workspace manager owning the
+pane), and the image protocol it actually negotiated — and records all of it in
+the TUI log.</p>
 <p><code>Alt+T</code> (or <code>/terminal</code>) opens a read-only <strong>Terminal page</strong> summarising what
-was negotiated — identity, host layer, image protocol, and every
-escape-sequence feature that is <strong>missing</strong>, with the fix for each, per terminal
-and per platform. When the detected terminal or its host layer costs the client
-something it uses — clipboard copy, images, atomic frames, frame-accurate keys —
-the welcome panel names the gap and the terminals that close it, including the
-macOS "Option as Alt" setting. Advice is deliberately withheld when the
-terminal is unrecognised, when a multiplexer owns the pane, or when a workspace
-manager does. Inside a workspace manager, a feature that layer implements
-itself reads <strong>supported (host)</strong> rather than unknown, because a hosted pane
-cannot identify the terminal underneath it.</p>
-<h2 id="reporting-to-a-workspace-manager">Reporting to a workspace manager
-<a class="zola-anchor" href="#reporting-to-a-workspace-manager" aria-label="Anchor link for: reporting-to-a-workspace-manager">
+was negotiated: identity, version, platform, host layer, image protocol, and the
+seven escape-sequence features the client checked — each marked supported, not
+supported, or unknown, where "unknown" means the client could not settle the
+question and never counts against you — plus the copy-pasteable fix for every
+gap: the macOS "Option as Alt" setting for the detected terminal, the tmux
+lines below, or, in a hosted pane, a note that terminal advice does not apply
+there.</p>
+<p>When the terminal (or its host layer) settles one of the features the client
+uses — clipboard copy-on-select, inline images, flicker-free frame redraws, or
+disambiguated modified keys such as <code>Shift+Enter</code> — as unsupported, the welcome
+panel says which one and recommends terminals that support it on your platform,
+then stays silent once nothing is missing. If you see no advice, nothing about
+your terminal is costing you a feature. Advice is deliberately withheld when
+the terminal is unrecognised, when a multiplexer owns the pane, or when a
+workspace manager does. Inside a workspace manager, a feature that layer
+implements itself reads <strong>supported (host)</strong> rather than unknown, because a
+hosted pane cannot identify the terminal underneath it.</p>
+<h2 id="recommended-terminals">Recommended terminals
+<a class="zola-anchor" href="#recommended-terminals" aria-label="Anchor link for: recommended-terminals">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
+<table><thead><tr><th>Platform</th><th>Terminal</th><th>Install</th></tr></thead><tbody>
+<tr><td>macOS</td><td><a rel="noopener external" target="_blank" href="https://ghostty.org">Ghostty</a></td><td><code>brew install --cask ghostty</code></td></tr>
+<tr><td>macOS</td><td><a rel="noopener external" target="_blank" href="https://iterm2.com">iTerm2</a></td><td><code>brew install --cask iterm2</code></td></tr>
+<tr><td>Linux</td><td><a rel="noopener external" target="_blank" href="https://ghostty.org">Ghostty</a></td><td>your distribution's package, or build from source</td></tr>
+<tr><td>Linux</td><td><a rel="noopener external" target="_blank" href="https://sw.kovidgoyal.net/kitty/">kitty</a></td><td><code>apt install kitty</code> (or <code>dnf install kitty</code>)</td></tr>
+<tr><td>Linux</td><td><a rel="noopener external" target="_blank" href="https://wezfurlong.org/wezterm/">WezTerm</a></td><td>your distribution's package, or <a rel="noopener external" target="_blank" href="https://wezfurlong.org/wezterm/">wezterm.org</a></td></tr>
+<tr><td>Windows</td><td>Windows Terminal</td><td><code>winget install Microsoft.WindowsTerminal</code></td></tr>
+<tr><td>Windows</td><td><a rel="noopener external" target="_blank" href="https://wezfurlong.org/wezterm/">WezTerm</a></td><td><code>winget install wez.wezterm</code></td></tr>
+</tbody></table>
+<p>Android offers no recommendation: the terminal is the app you already chose.</p>
+<h2 id="macos-option-as-alt">macOS: Option as Alt
+<a class="zola-anchor" href="#macos-option-as-alt" aria-label="Anchor link for: macos-option-as-alt">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>macOS composes a character for <code>Option+key</code> before any application sees it, so
+a chord reaches the app as Meta only once the terminal is told to send Option
+as one. Two cases need no setting: a layout that already maps Option to Meta
+(the U.S. Standard and U.S. International layouts do), and any combination that
+composes to no printable character. The setting, per terminal:</p>
+<table><thead><tr><th>Terminal</th><th>Setting</th></tr></thead><tbody>
+<tr><td>Ghostty</td><td><code>macos-option-as-alt = true</code> in <code>~/.config/ghostty/config</code> (the U.S. Standard and U.S. International layouts already default to on)</td></tr>
+<tr><td>kitty</td><td><code>macos_option_as_alt both</code> in <code>~/.config/kitty/kitty.conf</code></td></tr>
+<tr><td>Alacritty</td><td><code>[window] option_as_alt = "Both"</code> in <code>~/.config/alacritty/alacritty.toml</code></td></tr>
+<tr><td>WezTerm</td><td><code>send_composed_key_when_right_alt_is_pressed = false</code> in <code>~/.wezterm.lua</code> (the right Option key composes by default; the left one already sends Alt)</td></tr>
+<tr><td>iTerm2</td><td>Profiles → Keys → Left/Right Option Key = <strong>Esc+</strong></td></tr>
+<tr><td>Terminal.app</td><td>Profiles → Keyboard → <strong>Use Option as Meta key</strong></td></tr>
+</tbody></table>
+<h2 id="tmux-and-other-multiplexers">tmux and other multiplexers
+<a class="zola-anchor" href="#tmux-and-other-multiplexers" aria-label="Anchor link for: tmux-and-other-multiplexers">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Under tmux, two settings let the client's features reach the pane. Put them in
+<code>~/.tmux.conf</code> (or run them at tmux's <code>prefix + :</code> prompt):</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="plain"><span class="giallo-l"><span>set -g extended-keys on</span></span>
+<span class="giallo-l"><span>set -g allow-passthrough on</span></span></code></pre>
+<p>Frame synchronization additionally needs <strong>tmux 3.7 or newer</strong>; below that,
+redraws tear. Zellij needs nothing — it forwards these features already. GNU
+screen does not forward them at all, so run inside tmux or zellij instead.</p>
+<p>A layer that owns the pane — a workspace manager hosting <code>choreo-tui</code> as one of
+its panes — keeps its own screen model and forwards what it chooses, so the
+panel's advice is to run the client in a terminal directly rather than to pick a
+different terminal underneath the host.</p>
+<h2 id="running-inside-a-workspace-manager">Running inside a workspace manager
+<a class="zola-anchor" href="#running-inside-a-workspace-manager" aria-label="Anchor link for: running-inside-a-workspace-manager">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The client works as one pane of a terminal workspace manager (Herdr, Rex, or any
+other). Run the <strong>daemon as a user service</strong> — a systemd user unit, launchd
+agent, or the equivalent — and start the <strong>client in the pane</strong>, so restarting
+the pane never takes the daemon and its sessions down with it.</p>
+<p>Start the client with <code>--attach &lt;SESSION_ID&gt;</code> (the CLI form of <code>/session switch &lt;id&gt;</code>): the pane then always opens the session it was showing rather than
+whatever the daemon considers most recent. That flag is also what makes a pane
+<strong>resumable</strong> after the pane or the host restarts, because the client hands the
+host a resume command of the same shape.</p>
+<p>Rebind the workspace manager's <strong>prefix key</strong> away from the chords the composer
+binds: every client command is an <code>Alt+&lt;key&gt;</code> (or <code>Alt+Shift+&lt;key&gt;</code>) chord
+(<code>Alt+M</code> models, <code>Alt+A</code> accounts, <code>Alt+T</code> terminal, <code>Alt+Q</code> quit, <code>Alt+Enter</code>,
+<code>Alt+↑</code>/<code>Alt+↓</code>), so a host whose prefix is itself an <code>Alt+</code> chord swallows
+those keys before the client sees them. A <code>Ctrl+</code>-based prefix leaves them
+alone.</p>
+<h3 id="reporting-to-the-workspace-manager">Reporting to the workspace manager
+<a class="zola-anchor" href="#reporting-to-the-workspace-manager" aria-label="Anchor link for: reporting-to-the-workspace-manager">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
 <p>Inside a terminal workspace manager that exposes a pane-reporting API, the
 client reports the attached session's state — <code>working</code>, <code>blocked</code>, or <code>idle</code> —
 together with a resume command, so the host can show that a session needs
@@ -625,6 +716,15 @@ attention and bring it back after a restart. Reporting is <strong>opt-in by
 environment</strong>, sends only the state word and an already-sanitised one-line
 status, and never blocks the UI. The resume command names the session, so
 <code>choreo-tui --attach &lt;id&gt;</code> reopens exactly what was being shown.</p>
+<p><strong>Herdr</strong> panes need no further setup: the client reports the attached session's
+state and its resume command to the pane through Herdr's own reporting command,
+so the host shows which pane needs attention and can bring the session back in
+the same pane. Only the state word and a one-line status leave the client —
+never a prompt, a response, or tool output — and the whole feature is inert
+outside a Herdr pane.</p>
+<p><strong>Rex</strong> panes likewise need no extra configuration: session status reaches Rex
+through the <strong>Program Status Protocol</strong> (OSC 7501, the same records the client
+emits to any terminal that honours them), which Rex authors and implements.</p>
 <h2 id="input-keybindings">Input &amp; keybindings
 <a class="zola-anchor" href="#input-keybindings" aria-label="Anchor link for: input-keybindings">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -640,8 +740,10 @@ editing): <code>Alt+A</code> accounts, <code>Alt+S</code> sessions, <code>Alt+M<
 reasoning, <code>Alt+H</code> help, <code>Alt+T</code> the Terminal page, <code>Alt+Q</code> quit,
 <code>Alt+Up</code>/<code>Alt+Down</code> undo/redo, <code>Alt+Shift+R</code> collapse or expand every reasoning
 section, and <code>Alt+Enter</code> continue. On macOS these are labelled with the glyph
-the keyboard actually carries — <code>⌥M</code>, not <code>Alt+M</code> — and a combination composes
-sensibly (<code>Ctrl+⌥M</code>).</p>
+the keyboard actually carries — <code>⌥M</code>, not <code>Alt+M</code> — because the client spells
+the modifier the way the keyboard labels it for the platform it detected on
+this launch, so every surface agrees; every other platform keeps <code>Alt+</code>. A
+combination composes sensibly (<code>Ctrl+⌥M</code>).</p>
 <p>Every text field honours shell-style <strong>readline editing keys</strong>:
 <code>Ctrl+A</code>/<code>Ctrl+E</code> (start/end of line), <code>Ctrl+B</code>/<code>Ctrl+F</code> (one char),
 <code>Alt+B</code>/<code>Alt+F</code> (one word), <code>Ctrl+D</code>/<code>Ctrl+H</code> (delete), <code>Ctrl+K</code> (kill to end),

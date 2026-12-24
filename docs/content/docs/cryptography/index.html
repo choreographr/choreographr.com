@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="UTF-8">
+  <!-- color-scheme hint: lets the browser paint the dark canvas background
+       as soon as the head is parsed, before ANY CSS has been applied.
+       This is the one thing that closes the residual flash on Firefox/Zen,
+       which paints its default (white) canvas frame during navigation,
+       unlike Chromium which defers first paint until the inline CSS exists. -->
+  <meta name="color-scheme" content="dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cryptography and AI — Choreographr</title>
+  <meta name="description" content="How the CHOR chain is adapting to AI-accelerated cryptanalysis and quantum threats to cryptography.">
+  <meta name="theme-color" content="#06080b">
+
+  
+  <!-- Canonical: every page (incl. trailing-slash and /index.html variants)
+       resolves to one authoritative URL, which also matches the sitemap. -->
+  <link rel="canonical" href="https://choreographr.com/content/docs/cryptography/">
+  
+
+  <!-- Open Graph / social sharing. og:title / og:description are overridden
+       per template so they always match the <title> and meta description. -->
+  <meta property="og:site_name" content="Choreographr">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cryptography and AI — Choreographr">
+  <meta property="og:description" content="How the CHOR chain is adapting to AI-accelerated cryptanalysis and quantum threats to cryptography.">
+  <meta property="og:url" content="https://choreographr.com/content/docs/cryptography/">
+  
+  <meta property="og:image" content="https://choreographr.com/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  <meta name="twitter:image" content="https://choreographr.com/og-image.png">
+  <meta name="twitter:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Critical inline CSS: paint the dark theme immediately, before
+       main.css (or the webfont stylesheet) finishes loading, so the
+       page never flashes white on navigation. -->
+  <style>
+    html { background-color: #06080b; color-scheme: dark; }
+    body { background-color: #06080b; color: #d3dae3; }
+  </style>
+
+  <!-- Self-hosted fonts (same-origin): preload the two variable woff2
+       files so they're available at first paint — no visible swap. -->
+  <link rel="preload" href="https://choreographr.com/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="https://choreographr.com/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Icons. The SVG is primary; the PNGs cover browsers and platforms that
+       will not use an SVG favicon (older Safari, some Android shells) and the
+       iOS home screen, which would otherwise scale a page screenshot.
+       Regenerate the whole set with ./scripts/generate-icons.py -->
+  <link rel="icon" type="image/svg+xml" href="https://choreographr.com/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="https://choreographr.com/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
+  <link rel="manifest" href="https://choreographr.com/manifest.json">
+
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
+
+  <!-- Firefox/Zen can paint a frame before this stylesheet has been
+       applied if a layout flush happens while it loads (Bugzilla
+       1459305) — unlike Chromium, which blocks the parser on the
+       <link>. This synchronous script is the standard workaround: it
+       cannot execute until main.css is ready, and while it is pending
+       the <body> has not been parsed, so nothing unstyled can paint.
+       Result: same first-paint behaviour as Chromium, no FOUC. -->
+  <script>
+    // No-op: exists only to hold first paint until main.css is applied.
+  </script>
+
+  
+  <link rel="alternate" type="application/atom+xml" title="Choreographr Blog" href="https://choreographr.com/atom.xml">
+  
+
+  
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-40 w-full border-b border-night-700 bg-night-950/90 backdrop-blur">
+  <nav class="navbar mx-auto max-w-7xl px-4 sm:px-6">
+    <div class="navbar-start w-auto flex-none">
+      <div class="dropdown lg:hidden">
+        <div tabindex="0" role="button" class="btn btn-ghost btn-square" aria-label="Menu">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </div>
+        <ul tabindex="0" class="dropdown-content menu bg-night-900 border border-night-700 rounded-box z-50 mt-3 w-52 p-2 shadow-2xl">
+          
+          <li>
+            <a href="/agent/"  class="">
+              AI Agent
+            </a>
+          </li>
+          
+          <li>
+            <a href="/content/"  class="text-brand-500">
+              Content Blockchain
+            </a>
+          </li>
+          
+          <li>
+            <a href="/chor/"  class="">
+              CHOR
+            </a>
+          </li>
+          
+          <li>
+            <a href="/blog/"  class="">
+              Blog
+            </a>
+          </li>
+          
+          <li>
+            <a href="https://github.com/choreographr" target="_blank" rel="noopener" class="">
+              GitHub<span class="text-night-400 text-xs">↗</span>
+            </a>
+          </li>
+          
+          <li>
+            <a href="https://t.me/choreographr" target="_blank" rel="noopener" class="">
+              Telegram<span class="text-night-400 text-xs">↗</span>
+            </a>
+          </li>
+          
+        </ul>
+      </div>
+      <a href="/" class="font-mono text-lg font-bold tracking-tight select-none">
+        <span class="text-brand-500">choreo</span><span class="text-night-50">graphr</span>&ensp;<span class="text-brand-500">&gt;</span><span class="text-night-50">_</span>
+      </a>
+    </div>
+    <div class="navbar-end w-auto flex-1 hidden lg:flex">
+      <ul class="menu menu-horizontal px-1 gap-0.5 text-sm whitespace-nowrap flex-nowrap">
+        
+        <li>
+          <a href="/agent/"
+             
+             class="text-night-200 hover:text-night-50">
+            AI Agent
+          </a>
+        </li>
+        
+        <li>
+          <a href="/content/"
+             
+             class="text-brand-500 font-semibold">
+            Content Blockchain
+          </a>
+        </li>
+        
+        <li>
+          <a href="/chor/"
+             
+             class="text-night-200 hover:text-night-50">
+            CHOR
+          </a>
+        </li>
+        
+        <li>
+          <a href="/blog/"
+             
+             class="text-night-200 hover:text-night-50">
+            Blog
+          </a>
+        </li>
+        
+        <li>
+          <a href="https://github.com/choreographr"
+             target="_blank" rel="noopener"
+             class="">
+            GitHub<span class="text-night-400 text-xs">↗</span>
+          </a>
+        </li>
+        
+        <li>
+          <a href="https://t.me/choreographr"
+             target="_blank" rel="noopener"
+             class="">
+            Telegram<span class="text-night-400 text-xs">↗</span>
+          </a>
+        </li>
+        
+      </ul>
+    </div>
+  </nav>
+</header>
+
+
+  <main class="flex-1 relative">
+    
+    
+      
+    
+    
+      
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 pt-5">
+        
+
+
+
+
+<nav aria-label="Breadcrumb" class="font-mono text-sm text-night-400">
+  <span class="flex flex-wrap items-center">
+    <a href="/" class="hover:text-brand-400">home</a>
+    
+    
+      
+    
+      
+        
+        
+        <span class="text-night-600">/</span>
+        
+        <a href="/content/" class="hover:text-brand-400">content</a>
+        
+      
+    
+      
+        
+        
+        <span class="text-night-600">/</span>
+        
+        <a href="/content/docs/" class="hover:text-brand-400">docs</a>
+        
+      
+    
+      
+        
+        
+        <span class="text-night-600">/</span>
+        
+        <span class="text-night-200 font-medium">cryptography</span>
+        
+      
+    
+      
+    
+  </span>
+</nav>
+
+      </div>
+      
+    
+    
+
+
+  
+  
+  
+  
+
+<div class="mx-auto max-w-7xl px-4 sm:px-6 py-8 lg:py-12">
+  <div class="flex flex-col lg:flex-row gap-10">
+    <aside class="lg:w-60 shrink-0">
+      <div class="lg:sticky lg:top-24">
+        <nav class="w-full">
+          <p class="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-night-400">Content docs</p>
+          <ul class="menu menu-sm w-full p-0 gap-0.5">
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/introduction/"
+                 class="text-night-200 hover:text-night-50">
+                Introduction
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/why/"
+                 class="text-night-200 hover:text-night-50">
+                Why?
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/features/"
+                 class="text-night-200 hover:text-night-50">
+                Features
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/history/"
+                 class="text-night-200 hover:text-night-50">
+                Project History
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/regenesis/"
+                 class="text-night-200 hover:text-night-50">
+                Regenesis
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/cryptography/"
+                 class="bg-night-700 text-night-50 font-semibold">
+                Cryptography and AI
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/tokenomics/"
+                 class="text-night-200 hover:text-night-50">
+                Tokenomics
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/roadmap/"
+                 class="text-night-200 hover:text-night-50">
+                Roadmap
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/index-event-log/"
+                 class="text-night-200 hover:text-night-50">
+                Index The Event Log
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/community-moderation/"
+                 class="text-night-200 hover:text-night-50">
+                Community Moderation
+              </a>
+            </li>
+            
+            <li>
+              <a href="https://choreographr.com/content/docs/prevent-debasement/"
+                 class="text-night-200 hover:text-night-50">
+                Prevent Debasement
+              </a>
+            </li>
+            
+          </ul>
+          <p class="px-3 mt-4"><a href="https://choreographr.com/content" class="text-sm text-night-400 hover:text-brand-400 font-mono">← Content</a></p>
+        </nav>
+      </div>
+    </aside>
+    <article class="prose min-w-0 flex-1 max-w-3xl">
+      <h1>Cryptography and AI</h1>
+      <blockquote class="markdown-alert-note">
+<p>This page is a snapshot, written on <strong>18 December 2026</strong>. No CHOR-specific
+post-quantum cryptography is deployed today. The dates and proposals below are
+indications that depend on Polkadot and its wallet ecosystem, not promises.</p>
+</blockquote>
+<p>Cryptography is how a chain decides who owns what. CHOR relies on the
+Polkadot SDK's defaults, so its path to stronger cryptography is mostly
+Polkadot's path. This page sets out the threats, what CHOR uses now, how
+Polkadot is responding, and what will reach CHOR — and what users will need to
+do.</p>
+<h2 id="two-threats-not-one">Two threats, not one
+<a class="zola-anchor" href="#two-threats-not-one" aria-label="Anchor link for: two-threats-not-one">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Advances in AI and in quantum computing are changing how the long-term security
+of current cryptography is assessed. They are different threats and should not
+be conflated.</p>
+<p><strong>Quantum computing.</strong> A sufficiently capable quantum computer would run Shor's
+algorithm and recover private keys from every elliptic-curve scheme, which
+includes CHOR's account signatures and the relay chain's consensus keys. It
+would also break RSA, elliptic-curve VRFs and pairing-based schemes. Grover's
+algorithm weakens symmetric ciphers, though less dramatically. Separately,
+adversaries already record encrypted traffic to decrypt later once the
+capability exists — the "harvest now, decrypt later" problem, which applies to
+the transport layer (RPC, HTTPS) but not to signatures.</p>
+<p><strong>AI-accelerated cryptanalysis.</strong> Large language models and formal methods such
+as Lean are accelerating mathematical research, vulnerability finding, and the
+analysis of hard cryptographic assumptions. In November and December 2026,
+frontier AI companies disclosed results to the US government, after which the
+NSA, ONCD and CISA issued an advisory calling for an immediate acceleration of
+the transition to post-quantum cryptography. That advisory flags 256-bit
+elliptic curves — the class CHOR's sr25519 accounts belong to — and
+pairing-based cryptography, while leaving RSA and P-384/P-521 as stopgaps.
+NIST said it remains confident in the post-quantum standards (FIPS 203
+ML-KEM, 204 ML-DSA and 205 SLH-DSA).</p>
+<p>The public assessment is that the recent advances are <strong>not an immediate and
+widespread threat</strong>. Specific claims — that P-256 is "broken", or that an
+<code>O(n¹ᐟ³)</code> attack would leave 256-bit curves at about 85 bits — are
+<strong>unconfirmed speculation</strong>. There is also no such thing as "post-AI
+cryptography": what makes a scheme more AI-resistant is using fewer or hybrid
+hardness assumptions. Hash-based signatures have the fewest.</p>
+<h2 id="what-is-at-risk-on-a-chain">What is at risk on a chain
+<a class="zola-anchor" href="#what-is-at-risk-on-a-chain" aria-label="Anchor link for: what-is-at-risk-on-a-chain">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<table><thead><tr><th>Surface</th><th>Primitive</th><th>If it falls</th></tr></thead><tbody>
+<tr><td>Account signatures</td><td>sr25519 (Ristretto255)</td><td>funds can be stolen</td></tr>
+<tr><td>Consensus signatures</td><td>SDK / relay-chain keys</td><td>finality can be forged</td></tr>
+<tr><td>Randomness</td><td>elliptic-curve VRFs</td><td>block production and sampling</td></tr>
+<tr><td>Bridges and light clients</td><td>BEEFY, XCM, Hyperbridge</td><td>cross-chain funds and proofs</td></tr>
+<tr><td>Transport</td><td>TLS (X25519)</td><td>RPC traffic recorded now, read later</td></tr>
+<tr><td>Hashes, content IDs</td><td>blake2-256</td><td>thought post-quantum-safe</td></tr>
+</tbody></table>
+<h2 id="what-chor-uses-today">What CHOR uses today
+<a class="zola-anchor" href="#what-chor-uses-today" aria-label="Anchor link for: what-chor-uses-today">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>CHOR accounts are <strong>sr25519</strong> (Schnorrkel over Ristretto255), the Polkadot SDK
+default. The regenesis carries Acuity's accounts across under the <strong>same
+<code>AccountId32</code></strong> and the <strong>same SS58 prefix</strong>. Because an sr25519 account ID is
+its public key, preserving it preserves the address and everything keyed by
+it — balances, content ownership, profiles and reactions.</p>
+<p>Balances map 1:1 from ACU to CHOR with <strong>no claim step</strong>. A holder's existing
+seed phrase authorises their CHOR account. There is nothing to migrate.</p>
+<p>Content identifiers are derived with blake2-256, a hash that is considered
+post-quantum-safe. Consensus uses the Polkadot SDK's own consensus keys: at
+P0 CHOR is a solo chain, and once it becomes a parachain (P1) its security
+comes from Polkadot's NPoS. Network transport is a separate layer.</p>
+<table><thead><tr><th>At a glance</th><th>Today</th><th>Planned</th></tr></thead><tbody>
+<tr><td>Accounts</td><td>sr25519, same SS58 prefix</td><td>hybrid post-quantum key via runtime upgrade</td></tr>
+<tr><td>Consensus</td><td>Polkadot SDK / relay chain</td><td>follows Polkadot's upgrades</td></tr>
+<tr><td>Content IDs</td><td>blake2-256</td><td>unchanged</td></tr>
+<tr><td>Bridges</td><td>Hyperbridge / XCM</td><td>depends on both ends of each bridge</td></tr>
+<tr><td>Transport</td><td>TLS</td><td>hybrid key exchange where supported</td></tr>
+</tbody></table>
+<h2 id="how-polkadot-is-adapting">How Polkadot is adapting
+<a class="zola-anchor" href="#how-polkadot-is-adapting" aria-label="Anchor link for: how-polkadot-is-adapting">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>In June 2025 the Web3 Foundation published a post-quantum roadmap for Polkadot
+and JAM: ML-DSA (Dilithium) for validator signatures, Falcon/FN-DSA for
+accounts, a FRI-based proof to migrate accounts from an existing seed, a
+hash-based randomness beacon to replace VRFs, and post-quantum versions of
+ELVES, Sassafras and BEEFY. Hashes stay as they are.</p>
+<p>In December 2026 Parity accelerated the transition. The target is to make
+post-quantum account security <strong>available for adoption across parachains by
+the end of Q1 2027</strong>. Users will first be able to switch to ML-DSA keys; a
+mechanism will then let an existing account be retained while it can only be
+accessed with the new key. Validator keys can rotate and are upgraded in the
+background, without waiting for JAM. JAM (due mid-2027) is designed around an
+ML-DSA validator key registered via Asset Hub. Support for FN-DSA follows once
+it is standardised.</p>
+<p>A forum update on 4 December 2026 summarised the in-progress design more
+concretely: RFC 165 is a draft for <strong>hash-based and hybrid accounts</strong>, in which
+an existing sr25519 account attaches a Falcon key and requires both signatures.
+Hash-based SLH-DSA (SPHINCS+) is offered where the fewest assumptions matter.
+RFC 144 drafts a post-quantum ELVES, and VRF keys can move to Decaf448 as an
+interim. Consensus keys are upgraded in the background, without user action.</p>
+<p>For CHOR, the important part is what parachains inherit: account-signature
+support arrives through a Polkadot SDK runtime upgrade. Consensus security is
+upgraded centrally on the relay chain.</p>
+<h2 id="how-chor-is-adapting">How CHOR is adapting
+<a class="zola-anchor" href="#how-chor-is-adapting" aria-label="Anchor link for: how-chor-is-adapting">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<ul>
+<li><strong>It inherits Polkadot's roadmap.</strong> Account-level post-quantum support
+reaches CHOR through the Polkadot SDK release train and a forkless runtime
+upgrade when it is available. Polkadot's target for parachains is end Q1
+2027; CHOR does not set that date and will not promise it.</li>
+<li><strong>The regenesis is a clean start.</strong> The chain is new, and the snapshot keeps
+the same account IDs, so there is no legacy elliptic-curve state to unwind
+and nothing to move.</li>
+<li><strong>The migration is in place, not a transfer.</strong> When the SDK support lands,
+an existing sr25519 account will be able to keep its address and attach a
+post-quantum key — hybrid, with both signatures required. That avoids the
+usual migration cost: no balance transfer, no unstaking and no unlocking.
+Standalone post-quantum accounts (for example SLH-DSA) can be offered later
+for anyone who wants to transfer to one.</li>
+<li><strong>Bridges and XCM are the harder edges.</strong> Hyperbridge, Hydration and the
+light clients on either side must verify post-quantum signatures too. CHOR
+cannot be post-quantum on its own while a bridge is not.</li>
+<li><strong>Forkless upgrades are the mechanism.</strong> CHOR changes cryptography the same
+way it changes anything else: a runtime upgrade, no hard fork.</li>
+</ul>
+<h3 id="what-users-need-to-do">What users need to do
+<a class="zola-anchor" href="#what-users-need-to-do" aria-label="Anchor link for: what-users-need-to-do">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>Nothing, for the regenesis. Keep your existing key or seed phrase: the same
+sr25519 key controls the same account ID under the same SS58 prefix, and there
+is no claim step. When post-quantum accounts become available, upgrading in
+place will be optional and will be announced through the usual channels.</p>
+<h2 id="open-risks-and-unknowns">Open risks and unknowns
+<a class="zola-anchor" href="#open-risks-and-unknowns" aria-label="Anchor link for: open-risks-and-unknowns">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<ul>
+<li>FN-DSA (Falcon) is not yet standardised — key derivation details are still
+being finalised — and RFC 165 is a draft.</li>
+<li>The exact nature of the late-2026 AI disclosures is not public. Some claims
+about 256-bit elliptic curves are speculation.</li>
+<li>Dates that depend on Polkadot governance, wallet teams, Hydration or
+Hyperbridge are indications, not commitments.</li>
+<li>A bridge is only as strong as both of its ends, and chaos in one ecosystem
+can set the pace for CHOR.</li>
+</ul>
+<h2 id="sources">Sources
+<a class="zola-anchor" href="#sources" aria-label="Anchor link for: sources">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<ul>
+<li>Web3 Foundation, <em>Post Quantum Cryptography Roadmap for Polkadot and JAM</em>,
+Polkadot Forum, 5 June 2025.
+https://forum.polkadot.network/t/post-quantum-cryptography-roadmap-for-polkadot-and-jam/13232</li>
+<li>Parity Technologies, <em>Preparing Polkadot for the Post-Quantum Era</em>,
+9 December 2026.
+https://www.parity.io/blog/preparing-polkadot-for-the-post-quantum-era</li>
+<li>Jeff Burdges, <em>Our post-quantum and AI resilience transition after the
+advances in Nov 2026</em>, Polkadot Forum, 4 December 2026.
+https://forum.polkadot.network/t/our-post-quantum-and-ai-resilience-transition-after-the-advances-in-nov-2026/19829</li>
+<li>Polkadot Fellowship RFCs: <a rel="noopener external" target="_blank" href="https://github.com/polkadot-fellows/RFCs/pull/165">165 — hash-based and hybrid post-quantum
+accounts</a> (draft);
+<a rel="noopener external" target="_blank" href="https://github.com/polkadot-fellows/RFCs/pull/144">144 — pre-ELVES soft consensus</a>.</li>
+<li>NSA, <em>NSA Advises Immediate Transition to Post-Quantum Cryptography to
+Protect National Security Systems</em>, 2 December 2026; ONCD/NSA/CISA joint
+statement.</li>
+<li>NIST, <em>NIST Statement on Implications of Recent Research on Cryptographic
+Security</em>, 3 December 2026.
+https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security</li>
+<li>Filippo Valsorda, <em>What to Make of the NSA Advisory</em>, 2 December 2026.
+https://words.filippo.io/nsa-advisory/</li>
+<li>Bruce Schneier, <em>NSA Urging Rapid Transition to Post-Quantum Cryptography</em>,
+3 December 2026.
+https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html</li>
+<li>Neil Madden, <em>Is elliptic curve crypto broken?</em>, 4 December 2026.
+https://neilmadden.blog/2026/12/04/is-elliptic-curve-crypto-broken/</li>
+<li>NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA).</li>
+</ul>
+
+    </article>
+  </div>
+</div>
+
+  </main>
+
+  <footer class="border-t border-night-700 bg-night-900">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 py-12">
+    <div class="grid gap-10 md:grid-cols-3">
+      <div>
+        <div class="font-mono text-lg font-bold tracking-tight">
+          <span class="text-brand-500">choreo</span><span class="text-night-50">graphr</span>&ensp;<span class="text-brand-500">&gt;</span><span class="text-night-50">_</span>
+        </div>
+        <p class="mt-3 text-sm text-night-300 max-w-xs">
+          An all-purpose, extensible AI agent written in Rust. Runs locally or in the cloud. Open source under Apache-2.0.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-night-50 uppercase tracking-wider mb-3">Explore</h3>
+        <ul class="space-y-2 text-sm text-night-300">
+          <li><a href="https://choreographr.com/agent/docs" class="hover:text-brand-400">Agent docs</a></li>
+          <li><a href="https://choreographr.com/content" class="hover:text-brand-400">Content</a></li>
+          <li><a href="https://choreographr.com/jonathan" class="hover:text-brand-400">About</a></li>
+          <li><a href="https://choreographr.com/search" class="hover:text-brand-400">Search</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-night-50 uppercase tracking-wider mb-3">Community</h3>
+        <ul class="space-y-2 text-sm text-night-300">
+          <li><a href="https://github.com/choreographr" target="_blank" rel="noopener" class="hover:text-brand-400">GitHub</a></li>
+          <li><a href="https://t.me/choreographr" target="_blank" rel="noopener" class="hover:text-brand-400">Telegram</a></li>
+          <li><a href="https://choreographr.com/atom.xml" class="hover:text-brand-400">RSS Feed</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mt-10 border-t border-night-700 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs text-night-400">
+      <p>© 2026 Jonathan Brown. Released under the Apache-2.0 license.</p>
+      <p class="font-mono">100% Rust · created by <a href="https://x.com/choreographr_jb" target="_blank" rel="noopener" class="text-night-300 hover:text-brand-400">choreographr_jb</a></p>
+    </div>
+  </div>
+</footer>
+
+
+  
+
+  <script>
+    // Click-to-copy buttons for every code block. Wraps each <pre> in a
+    // .code-block container and adds a corner button that copies the block's
+    // text via the async Clipboard API, with an execCommand fallback for
+    // non-secure contexts. The button sits OUTSIDE the <pre> so it stays in
+    // the corner while horizontally-overflowing code scrolls inside the block.
+    (function () {
+      var COPY_ICON =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      var CHECK_ICON =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+        document.body.removeChild(ta);
+      }
+
+      document.querySelectorAll('pre').forEach(function (pre) {
+        // Skip daisyUI terminal mockups (mockup-code): every line is its
+        // own <pre>, so per-line copy buttons would be noise. Real code
+        // blocks are a single <pre> that is not inside a .mockup-code.
+        if (pre.closest('.mockup-code')) return;
+
+        // Idempotent: don't re-wrap if the script runs more than once.
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block')) return;
+
+        var wrap = document.createElement('div');
+        wrap.className = 'code-block';
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy';
+        btn.setAttribute('aria-label', 'Copy code to clipboard');
+        btn.innerHTML = COPY_ICON;
+        wrap.appendChild(btn);
+
+        btn.addEventListener('click', function () {
+          var text = pre.innerText;
+          var done = function () {
+            btn.classList.add('copied');
+            btn.innerHTML = CHECK_ICON;
+            btn.setAttribute('aria-label', 'Copied');
+            setTimeout(function () {
+              btn.classList.remove('copied');
+              btn.innerHTML = COPY_ICON;
+              btn.setAttribute('aria-label', 'Copy code to clipboard');
+            }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+          } else {
+            fallbackCopy(text);
+            done();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -399,6 +399,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -457,6 +464,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -494,6 +509,11 @@ invalidates the cached provider client of every session bound to it and
 refreshes the session's recorded provider slug, so slug-keyed facts such as the
 context window and reasoning capability stay exact instead of going stale until
 the next request.</p>
+<p><code>accounts.toml</code> is watched and <strong>reloads automatically</strong> when edited
+externally: the daemon re-reads, applies the change, drops cached providers for
+accounts that disappeared and rebuilds them for ones whose config changed, and
+pushes the fresh list to connected clients. The daemon's own <code>/add-key</code> writes
+are detected and ignored as no-ops.</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="toml"><span class="giallo-l"><span style="color: #9399B2;">[[</span><span>account</span><span style="color: #9399B2;">]]</span></span>
 <span class="giallo-l"><span>name</span><span style="color: #94E2D5;"> =</span><span style="color: #A6E3A1;"> &quot;main&quot;</span></span>
 <span class="giallo-l"><span>provider</span><span style="color: #94E2D5;"> =</span><span style="color: #A6E3A1;"> &quot;openai&quot;</span></span>
@@ -532,7 +552,9 @@ command:</p>
 OAuth grant) over the local socket or the Noise-encrypted TCP connection — no
 key material rides the add path — and the daemon encrypts it to its own binding
 public key before it reaches disk. The daemon starts <strong>locked</strong>, so an add is
-refused until you <code>/unlock</code>; <code>/lock</code> clears credentials from memory again.</p>
+refused until you <code>/unlock</code>; <code>/lock</code> clears credentials from memory again.
+Sessions can be created and browsed while the daemon is locked — credentials are
+only required when running prompts.</p>
 <h3 id="oauth-sign-in">OAuth sign-in
 <a class="zola-anchor" href="#oauth-sign-in" aria-label="Anchor link for: oauth-sign-in">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -563,19 +585,47 @@ provider's API-key behaviour in place.</p>
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<p>Choreographr supports <strong>200+ providers</strong> across three wire protocols:</p>
+<p>Choreographr supports <strong>200+ providers</strong> — 208 in the bundled catalog — across
+three wire protocols:</p>
 <ul>
-<li><strong>OpenAI-compatible</strong> — OpenAI, DeepSeek, Mistral, xAI, Groq, Together AI,
-OpenRouter, Hugging Face, GitHub Models, NVIDIA NIM, Cerebras, Fireworks AI,
-Alibaba (Qwen), Moonshot AI (Kimi), Perplexity, Z.ai, Ollama, LM Studio, and
-many more.</li>
+<li><strong>OpenAI-compatible</strong> — OpenAI, DeepSeek, Mistral, xAI Grok, Groq, Together
+AI, OpenRouter, Hugging Face, GitHub Models, GitHub Copilot, NVIDIA NIM,
+Cerebras, Fireworks AI, Alibaba (Qwen), Moonshot AI (Kimi), Perplexity, Z.ai,
+Xiaomi MiMo, Qwen Token Plan, OpenCode Zen/Go, Ollama (local/cloud), LM
+Studio, and many regional or niche gateways.</li>
 <li><strong>Anthropic Messages</strong> — Anthropic Claude, MiniMax, Vercel AI Gateway, Kimi
 Code, and more.</li>
 <li><strong>Google Generative AI</strong> — Google Gemini.</li>
 </ul>
+<h3 id="model-apis">Model APIs
+<a class="zola-anchor" href="#model-apis" aria-label="Anchor link for: model-apis">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>Currently Choreographr supports the following model APIs:</p>
+<ul>
+<li><strong>OpenAI</strong> — Chat Completions (used by almost all model providers) and
+Responses, including
+<a rel="noopener external" target="_blank" href="https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling">programmatic tool calling</a>
+(gpt-5.6+ models)</li>
+<li><strong>Anthropic</strong></li>
+<li><strong>Gemini</strong></li>
+</ul>
+<p>Other major APIs will be supported in future:</p>
+<ul>
+<li>AWS Bedrock Runtime</li>
+<li>Google Vertex AI</li>
+<li>Azure OpenAI (classic)</li>
+<li>AWS SageMaker</li>
+<li>gRPC-based inference servers (Triton, ONNX Runtime, TensorRT-LLM)</li>
+<li>Cohere native API</li>
+<li>AI21 native API</li>
+<li>Ollama native <code>/api/chat</code></li>
+</ul>
 <p>The provider/model catalog is built from <strong><a rel="noopener external" target="_blank" href="https://models.dev">models.dev</a></strong>
 plus policy overlays that supply everything models.dev can't express. Adding a
-new OpenAI-compatible provider needs no client code.</p>
+new OpenAI-compatible provider needs no client code. See the <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/tree/master/choreo-ai-protocols/catalog"><code>catalog/</code></a>
+directory for the full provider list.</p>
 <p>A resold offering can name the models.dev record it is a resale of
 (<code>canonical_model_id</code>), so a provider whose own entry lists no limits still
 reports the underlying model's real <strong>context window</strong> and output ceiling
@@ -591,25 +641,62 @@ modality gates) is still matched on the wire id exactly.</p>
 </h3>
 <p>The catalog is assembled in three layers, lowest precedence to highest:</p>
 <ol>
-<li><strong>models.dev base</strong> — the provider/model information. A normalized snapshot
-(<code>catalog.bin</code>) is compiled into the binary as the built-in fallback, while
-the daemon keeps a <strong>live</strong> copy regenerated from models.dev at runtime
-(cached on disk and re-fetched when stale; the embedded snapshot is used when
-no live copy is available). It includes the following information: context
-windows, output limits, reasoning support and levels, vision/image
+<li><strong>models.dev base</strong> — the provider/model information. In
+<code>choreo-ai-protocols/catalog/</code>, a <strong>models.dev snapshot</strong> (<code>models.dev.json</code>,
+a local, gitignored file that <code>catalog-gen</code> fetches from models.dev when
+absent) is normalized into the embedded postcard blob <code>catalog.bin</code> — the
+only committed catalog data file. <code>catalog.bin</code> is compiled into the binary
+as the built-in fallback, while the daemon keeps a <strong>live</strong> copy regenerated
+from models.dev at runtime (cached on disk and re-fetched when stale; the
+embedded snapshot is used when no live copy is available). It carries the
+provider/model facts: context windows, output limits, reasoning support and
+levels, the Responses-API flag, per-model token prices, vision/image
 modalities, temperature, and deprecation.</li>
 <li><strong>Built-in overlay</strong> — <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/blob/master/choreo-ai-protocols/catalog/models-overlay.toml"><code>catalog/models-overlay.toml</code></a>,
 compiled into the binary and merged at load time. It carries everything
 models.dev can't express: wire-protocol selection, endpoint policy, per-model
-exceptions (e.g. Anthropic <code>tool_loop</code> passback pins, Responses-API flags),
-and the local/niche providers models.dev doesn't cover (defined wholesale
-with their full model lists).</li>
+passback exceptions (e.g. Anthropic <code>tool_loop</code> pins, Responses-API flags),
+the prompt-cache TTL policy (<code>prompt_cache_short</code>/<code>prompt_cache_long</code>), the
+per-session cache-affinity dialect (<code>cache_affinity</code>), the per-model
+extended-retention spelling (<code>cache_retention</code>), request-body compression
+(<code>request_compression = "gzip"</code>/<code>"zstd"</code>, opt-in since the server must
+decompress), and the local/niche providers models.dev doesn't cover
+(<code>ollama</code>, <code>kimi-code</code>, <code>custom-*</code>, …) defined wholesale with their full
+model lists.</li>
 <li><strong>User overlay</strong> — <code>~/.config/choreographr/models-overlay.toml</code>, optional and
 sharing the same schema, merged last so it wins. Use it to fix or extend the
-catalog without rebuilding. It is <strong>watched live</strong> (alongside <code>accounts.toml</code>):
-edits reload on change, deleting it falls back to the two built-in layers, and
-<code>/refresh-models</code> re-reads it too.</li>
+catalog without rebuilding. It is <strong>watched live</strong> alongside <code>accounts.toml</code>,
+and deleting it falls back to the two built-in layers; see
+<a href="https://choreographr.com/agent/docs/accounts-and-providers/#runtime-refresh">Runtime refresh</a>.</li>
 </ol>
+<h4 id="runtime-refresh">Runtime refresh
+<a class="zola-anchor" href="#runtime-refresh" aria-label="Anchor link for: runtime-refresh">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h4>
+<p>At startup the daemon loads the base from the cache at
+<code>$XDG_DATA_HOME/choreographr/catalog.bin</code> (falling back to the embedded blob)
+and revalidates it against models.dev with an etag conditional GET on a
+background thread (304 keeps the cache; 200 normalizes, swaps, and persists it).
+Refresh pacing is a <strong>25 h attempt cooldown</strong>: at most one fetch per 25 h
+regardless of the last outcome (200, 304, or failure), anchored on a wall-clock
+attempt timestamp persisted in the daemon DB (<code>catalog_state</code>) and recorded
+before each fetch — so the cadence survives restarts, a crash mid-fetch cannot
+re-trigger an immediate re-fetch, and each daemon's fetch time drifts +1 h/day
+to spread load across the daily cycle. The startup fetch is gated: it runs
+immediately only when there is no valid cache, no recorded attempt, or the
+attempt is stale; otherwise the daemon skips the network hit and arms the
+revalidation timer for the remaining time. <code>/refresh-models</code> bypasses the
+cooldown at any time. The models.dev etag also lives in the DB and is written
+only after the cache bin is on disk (crash-safe ordering; a missing cache never
+sends <code>If-None-Match</code>).</p>
+<p>The user overlay is watched through a shared config-file watcher (together with
+<code>accounts.toml</code> and the ACL file) and reloads automatically on change; deleting
+it falls back to the built-in layers, and the config dir is created at startup so
+the watch installs even on a fresh system. <code>/refresh-models [--force]</code> re-fetches
+the upstream catalog on demand and re-reads the user overlay; a burst of requests
+is coalesced into one fetch, while each requester's status reflects its own
+<code>--force</code> flag.</p>
 <p>An overlay is a TOML file: add a <code>[provider.&lt;slug&gt;]</code> table for each provider you
 want to change, and a <code>[provider.&lt;slug&gt;.models."&lt;model-id&gt;"]</code> sub-table for each
 model. Create and edit <code>models-overlay.toml</code> freely; any key not listed below is
@@ -704,21 +791,51 @@ overridden per-account:</p>
 <table><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>base_url</code></td><td>API base URL</td></tr>
 <tr><td><code>streaming</code></td><td>Enable/disable streaming responses</td></tr>
+<tr><td><code>stream_options</code></td><td>Include usage in stream</td></tr>
 <tr><td><code>retry_max_attempts</code></td><td>Max retry count on transient errors</td></tr>
-<tr><td><code>retry_initial_backoff_ms</code></td><td>Initial backoff between retries (ms)</td></tr>
-<tr><td><code>retry_max_backoff_ms</code></td><td>Max backoff between retries (ms)</td></tr>
+<tr><td><code>retry_initial_backoff_ms</code></td><td>Initial backoff between retries (ms); must not exceed <code>retry_max_backoff_ms</code>. Capped at 3,600,000 ms (1 h) like the max — an over-ceiling value is rejected when the accounts file loads and at <code>accounts add</code>, and the library clamps it with a warning for programmatic configs</td></tr>
+<tr><td><code>retry_max_backoff_ms</code></td><td>Max backoff between retries (ms). This is the <code>Retry-After</code> budget: a 429/503 whose <code>Retry-After</code> exceeds it fails immediately instead of retrying. Capped at 3,600,000 ms (1 h) — an over-ceiling value is rejected when the accounts file loads and at <code>accounts add</code>, and the library clamps it with a one-time warning (per distinct value) for programmatic configs</td></tr>
 <tr><td><code>connect_timeout_secs</code></td><td>TCP connect timeout</td></tr>
 <tr><td><code>request_timeout_secs</code></td><td>HTTP request timeout</td></tr>
+<tr><td><code>total_timeout_secs</code></td><td>Wall-clock deadline for a single request attempt including the streaming body (default 3600 s; 0 disables). Complements <code>request_timeout_secs</code> (idle/no-progress): armed before the request is sent and re-armed on each retry, so one attempt's budget spans DNS → connect → headers → body (ureq's <code>timeout_global</code> bounds it from DNS through the first body byte, and the SSE consumer enforces the same deadline with an exact timer, so it fires even when keep-alive bytes trickle in). Expiry surfaces as a dedicated <code>deadline_exceeded</code> error. Each retry restarts the deadline, so retries + backoff can exceed it in aggregate</td></tr>
+<tr><td><code>model_list_path</code></td><td>Custom models list endpoint path</td></tr>
+<tr><td><code>responses_path</code></td><td>Custom responses endpoint path</td></tr>
+<tr><td><code>chat_completions_path</code></td><td>Custom chat completions endpoint path</td></tr>
 <tr><td><code>default_request_format</code></td><td>Request format: <code>"chat_completions"</code> or <code>"responses"</code></td></tr>
+<tr><td><code>chat_completions_max_tokens</code></td><td>Default max tokens for chat completions</td></tr>
+<tr><td><code>model_max_tokens</code></td><td>Per-model max token caps</td></tr>
+<tr><td><code>chat_completions_max_tokens_field</code></td><td>Token field: <code>"max_tokens"</code> or <code>"max_completion_tokens"</code></td></tr>
+<tr><td><code>model_max_tokens_fields</code></td><td>Per-model token field overrides</td></tr>
+<tr><td><code>responses_max_output_tokens</code></td><td>Default max output tokens for the Responses API</td></tr>
+<tr><td><code>model_responses_max_output_tokens</code></td><td>Per-model max output tokens for the Responses API</td></tr>
 <tr><td><code>programmatic_tool_calling</code></td><td>Enable programmatic tool calling (Responses API, gpt-5.6+)</td></tr>
-<tr><td><code>context_window</code></td><td>Default context window for all models</td></tr>
+<tr><td><code>context_window</code></td><td>Default context window for all models (overrides catalog defaults)</td></tr>
+<tr><td><code>model_context_windows</code></td><td>Per-model context window overrides (e.g. <code>{"gpt-4.1-nano": 1048576}</code>)</td></tr>
 <tr><td><code>meter</code></td><td>Billing meter for prompt-cache warming: <code>payg</code>, <code>tokens</code>, <code>requests</code>, <code>flat</code>, or <code>unknown</code></td></tr>
 <tr><td><code>cache_warming</code></td><td>Per-account override of the global <code>[cache_warming]</code> mode</td></tr>
 <tr><td><code>prompt_cache_affinity</code></td><td>Force the per-session cache-affinity body field on or off for this account (omitted = follow the provider catalog's capability). A <strong>stateless Responses</strong> provider (the ChatGPT/Codex dialect) is outside the verified prompt-cache surface and never receives the field, whatever this says</td></tr>
 </tbody></table>
+<p>Every token limit above (<code>chat_completions_max_tokens</code>, <code>model_max_tokens</code>,
+<code>responses_max_output_tokens</code>, <code>model_responses_max_output_tokens</code>) is clamped
+down to the catalog's per-model <code>max_output_tokens</code> fact
+(<code>lookup_max_output_tokens</code>) when the lookup resolves and the request exceeds it;
+a lower request is never raised, and unknown models or <code>0</code> (unknown) pass through
+untouched.</p>
+<blockquote>
+<p><strong>Transient gateway 400s.</strong> On the opencode.ai zen/go gateway, a <code>400</code> that
+carries the gateway's own message-content rejection (<code>Message content must contain text</code> / <code>… supports text content only</code>) or its opaque model-only stub
+is resent up to two more times: the gateway enforces that content check on only
+some routes, so the identical request bytes can be rejected once and accepted
+on a retry. No other provider's <code>400</code> is retried, the extra attempts are
+independent of the per-send budget, and <code>retry_max_attempts = 1</code> disables it.</p>
+</blockquote>
 <p>The Responses API is fully supported — including tool use, streaming, reasoning
-effort slugs, multi-turn chaining via <code>previous_response_id</code>, and
-<strong>programmatic tool calling</strong> (gpt-5.6+ models).</p>
+effort slugs (mapped to the <code>reasoning_effort</code> wire field), multi-turn chaining
+via <code>previous_response_id</code>, and <strong>programmatic tool calling</strong> (gpt-5.6+ models).
+With <code>default_request_format = "responses"</code>, system messages go into the <code>input</code>
+array and tool results into <code>function_call_output</code> input items. Programmatic tool
+calling auto-enables for gpt-5.6 models using the Responses API; set
+<code>programmatic_tool_calling = true</code> to override.</p>
 <h3 id="the-chatgpt-codex-backend">The ChatGPT/Codex backend
 <a class="zola-anchor" href="#the-chatgpt-codex-backend" aria-label="Anchor link for: the-chatgpt-codex-backend">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

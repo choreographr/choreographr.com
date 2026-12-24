@@ -115,21 +115,29 @@ browser, so JavaScript-heavy and bot-protected sites work:
 
 The `action` is `content` (default), `text`, `screenshot`, or `pdf` (which
 requires `output_path`). Optional arguments include `selector`, `wait_ms`,
-`timeout_ms`, `width`/`height`, and `full_page`. Screenshots are returned
-inline (and optionally saved to `output_path`).
+`timeout_ms`, `width`/`height`, `full_page`, and `webgl`. Screenshots are
+returned inline as PNG (and optionally saved to `output_path`); a PDF is
+written to `output_path`.
 
 - A chromium/Chrome binary must already be installed on the host — the tool
   does **not** auto-download a browser. It prefers `chromium`, falling back to
   the various Chrome bundles (see the binary resolution in the source), and
   honors `CHROMIUM_BIN` / `CHROME_BIN` to point at a specific path.
-- It accepts `http`, `https`, and `file` schemes. `file://` URLs let the
-  browser read arbitrary local files from the daemon's host — that reach is
-  intentional (the browser runs with the daemon's own privileges; OS-level
-  sandboxing is still planned, see
+- It accepts `http`, `https`, and `file` schemes. `file://` renders a local
+  file directly in the browser, letting the browser read arbitrary local files
+  from the daemon's host — that reach is intentional (the browser runs with the
+  daemon's own privileges; OS-level sandboxing is still planned, see
   [Security](@/agent/docs/security.md#os-level-sandboxing-planned)).
+- Pass `webgl: true` to enable WebGL-capable rendering — new-headless Chromium
+  with ANGLE/SwiftShader software GL — so canvas and 3D pages render instead
+  of coming back blank. The result then reports the WebGL version obtained, or
+  that no context could be created.
 - Each call spins up and tears down a fresh one-shot browser instance — there
   is no persistent session between calls. Navigation timeout is clamped to
   avoid a hostile argument pinning a worker thread.
+
+For cloud-hosted headless rendering, Cloudflare Browser Run and Kitesurf are
+the reference alternatives.
 
 ## Images
 

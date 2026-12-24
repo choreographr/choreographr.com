@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -399,6 +399,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -457,6 +464,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -468,12 +483,14 @@
         /agent/docs/installation/
       </div>
       <p>Every release ships <strong>two prebuilt binaries</strong> — <code>choreographr</code> (the daemon)
-and <code>choreo-tui</code> (the terminal client) — for <strong>Linux (x86_64 and arm64)</strong>,
+and <code>choreo-tui</code> (the terminal client) — for <strong>Linux (x86_64 and aarch64)</strong>,
 <strong>macOS (Apple Silicon and Intel)</strong>, <strong>FreeBSD (x86_64)</strong>, <strong>Windows
-(x86_64)</strong>, and <strong>Android (Termux, arm64)</strong>. All install routes below use these
-binaries except the Cargo source build; none of them need a Rust toolchain at
-install time.</p>
-<p>(<code>choreo-im</code> and <code>choreo-acp</code> ship only as source builds — <code>cargo build -p choreo-im</code> — and <code>choreo-mcp</code> is a library-only crate with no binary.)</p>
+(x86_64)</strong>, and <strong>Android (Termux, aarch64)</strong>. All install routes below use
+these binaries except the Cargo source build; none of them need a Rust or Zig
+toolchain at install time. The binaries are built by the GitHub Actions
+<code>release</code> workflow on every <code>vX.Y.Z</code> tag.</p>
+<p>(<code>choreo-im</code> and <code>choreo-acp</code> ship only as source builds — <code>cargo build -p choreo-im</code> / <code>cargo build -p choreo-acp</code> — and <code>choreo-mcp</code> is a library-only
+crate with no binary.)</p>
 <h2 id="macos">macOS
 <a class="zola-anchor" href="#macos" aria-label="Anchor link for: macos">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -488,10 +505,16 @@ install time.</p>
 toolchain needed:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">brew</span><span style="color: #A6E3A1;"> tap choreographr/choreographr</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">brew</span><span style="color: #A6E3A1;"> trust choreographr/choreographr</span></span>
-<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">brew</span><span style="color: #A6E3A1;"> install choreographr</span></span></code></pre>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">brew</span><span style="color: #A6E3A1;"> install choreographr</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">brew</span><span style="color: #A6E3A1;"> services start choreographr</span></span></code></pre>
 <p>Homebrew 6.0 and later refuse to load non-official taps until they are
 explicitly trusted (loading a tap can run Ruby code from it) — that's what
 the <code>brew trust</code> step is for.</p>
+<p>The tap formula picks the archive by CPU at install time — Apple Silicon
+machines get the native <code>aarch64-apple-darwin</code> tarball, Intel Macs the
+<code>x86_64-apple-darwin</code> one — so the same commands serve both. <code>brew services</code>
+registers a <strong>launchd agent</strong>, so the daemon starts at login and is kept alive
+— but only because you asked; nothing is ever auto-enabled.</p>
 <h3 id="manual-tarball">Manual tarball
 <a class="zola-anchor" href="#manual-tarball" aria-label="Anchor link for: manual-tarball">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -501,17 +524,37 @@ the <code>brew trust</code> step is for.</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-aarch64-apple-darwin.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">tar</span><span style="color: #A6E3A1;"> xzf choreographr-0.2.4-aarch64-apple-darwin.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> cp choreographr choreo-tui /usr/local/bin/</span></span></code></pre>
-<p><a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-apple-darwin.tar.gz">Download</a> the Intel (x86_64) tarball, or run:</p>
+<p><a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-apple-darwin.tar.gz">Download</a> the Intel (x86_64) tarball — built for
+AVX2-class machines, i.e. every Intel Mac new enough to run macOS 26 — or run:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-apple-darwin.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">tar</span><span style="color: #A6E3A1;"> xzf choreographr-0.2.4-x86_64-apple-darwin.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> cp choreographr choreo-tui /usr/local/bin/</span></span></code></pre>
 <p>The binaries are unsigned, so Gatekeeper quarantines them — clear the
-attribute after extracting:</p>
-<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">xattr</span><span style="color: #A6E3A1;"> -dr com.apple.quarantine /path/to/choreographr</span></span></code></pre><h2 id="linux">Linux
+attribute after extracting, or right-click → Open once:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">xattr</span><span style="color: #A6E3A1;"> -dr com.apple.quarantine /path/to/choreographr</span></span></code></pre><h3 id="curl-installer">curl installer
+<a class="zola-anchor" href="#curl-installer" aria-label="Anchor link for: curl-installer">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>The installer pins the version and verifies a SHA-256 checksum before
+extracting the shipped binaries:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fsSL https://choreographr.com/install.sh</span><span style="color: #94E2D5;"> |</span><span style="color: #89B4FA;font-style: italic;"> sh</span></span></code></pre>
+<p>On macOS it is the non-Homebrew route and stages the launchd agent (see
+<a href="https://choreographr.com/agent/docs/installation/#running-the-daemon">Running the daemon</a>).</p>
+<h2 id="linux">Linux
 <a class="zola-anchor" href="#linux" aria-label="Anchor link for: linux">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
+<p>Both Linux architectures ship — <strong>x86_64</strong> and <strong>aarch64</strong> (arm64). The
+<code>.deb</code>/<code>.rpm</code> and the tarball are named for the arch — use the <code>x86_64</code> asset
+on an Intel/AMD box and the <code>aarch64</code> asset on an arm64 one.</p>
+<p>All the Linux artifacts are dynamically linked against <strong>glibc 2.28</strong> — the
+tarballs are <code>x86_64-unknown-linux-gnu</code> / <code>aarch64-unknown-linux-gnu</code>, built
+with cargo-zigbuild pinned to that floor — so they run on any Linux with glibc
+2.28 or newer: the RHEL 8 / AlmaLinux 8 / Rocky 8 family and every newer
+distro (Debian 11+, Ubuntu 20.04+, Fedora 32+, SLES 15, ...). Musl-based
+systems such as Alpine are not served by the prebuilt tarball.</p>
 <h3 id="debian-ubuntu-deb">Debian / Ubuntu — .deb
 <a class="zola-anchor" href="#debian-ubuntu-deb" aria-label="Anchor link for: debian-ubuntu-deb">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -532,18 +575,27 @@ attribute after extracting:</p>
 <p>On an arm64 host, fetch <code>choreographr-0.2.4-aarch64.rpm</code> instead.</p>
 <p>Both packages install the two binaries and the systemd user unit
 (<code>~/.config/systemd/user/choreographr.service</code>).</p>
-<h3 id="any-distro-manual-tarball">Any distro — manual tarball
-<a class="zola-anchor" href="#any-distro-manual-tarball" aria-label="Anchor link for: any-distro-manual-tarball">
+<h3 id="arch-linux-aur">Arch Linux — AUR
+<a class="zola-anchor" href="#arch-linux-aur" aria-label="Anchor link for: arch-linux-aur">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h3>
-<p>The Linux tarball is a <strong>fully static musl build</strong>, so one artifact runs on
-any Linux distribution regardless of glibc version. <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-musl.tar.gz">Download</a> it, or run:</p>
-<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-musl.tar.gz</span></span>
-<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">tar</span><span style="color: #A6E3A1;"> xzf choreographr-0.2.4-x86_64-unknown-linux-musl.tar.gz</span></span>
+<p>The prebuilt <code>choreographr-bin</code> package is <strong>not yet published</strong> (no
+maintainer account yet; AUR registration is closed), so use the tarball or the
+installer below for now.</p>
+<h3 id="any-glibc-distro-tarball-or-installer">Any glibc distro — tarball or installer
+<a class="zola-anchor" href="#any-glibc-distro-tarball-or-installer" aria-label="Anchor link for: any-glibc-distro-tarball-or-installer">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p><a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-gnu.tar.gz">Download</a> the tarball, or run:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-linux-gnu.tar.gz</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">tar</span><span style="color: #A6E3A1;"> xzf choreographr-0.2.4-x86_64-unknown-linux-gnu.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> cp choreographr choreo-tui /usr/local/bin/</span></span></code></pre>
-<p>On arm64, fetch <code>choreographr-0.2.4-aarch64-unknown-linux-musl.tar.gz</code> instead.</p>
-<h2 id="freebsd-x86-64">FreeBSD (x86_64)
+<p>On arm64, fetch <code>choreographr-0.2.4-aarch64-unknown-linux-gnu.tar.gz</code> instead.</p>
+<p>Or run the installer, which checks the host's GNU libc is &gt;= 2.28 and errors
+on hosts without GNU libc:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fsSL https://choreographr.com/install.sh</span><span style="color: #94E2D5;"> |</span><span style="color: #89B4FA;font-style: italic;"> sh</span></span></code></pre><h2 id="freebsd-x86-64">FreeBSD (x86_64)
 <a class="zola-anchor" href="#freebsd-x86-64" aria-label="Anchor link for: freebsd-x86-64">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
@@ -553,19 +605,26 @@ system — clang and the base linker, no musl. <a rel="noopener external" target
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">tar</span><span style="color: #A6E3A1;"> xzf choreographr-0.2.4-x86_64-unknown-freebsd.tar.gz</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> cp choreographr choreo-tui /usr/local/bin/</span></span></code></pre>
+<p>Or run the installer, which puts the binaries in <code>~/.local/bin</code> and stages the
+<code>rc.d</code> script next to them without ever needing root:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fsSL https://choreographr.com/install.sh</span><span style="color: #94E2D5;"> |</span><span style="color: #89B4FA;font-style: italic;"> sh</span></span></code></pre>
 <p>The tarball also carries <code>choreographr.rc</code>. The daemon is a per-user agent that
 writes its socket and database under the running user's state and config dirs,
 so running it as a <strong>system</strong> service means running it as an unprivileged user
 with an explicit <code>--base-dir</code> — never as root, and never against the caller's
-<code>$HOME</code>:</p>
+<code>$HOME</code>. The script runs the daemon as the <code>choreographr</code> user with
+<code>--base-dir /var/db/choreographr</code>, and its header shows the one-time user and
+data-directory setup:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> pw useradd choreographr -d /var/db/choreographr -m -s /usr/sbin/nologin</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> install -d -o choreographr -g choreographr /var/db/choreographr</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> install -m</span><span style="color: #FAB387;"> 0755</span><span style="color: #A6E3A1;"> choreographr.rc /usr/local/etc/rc.d/choreographr</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> sysrc choreographr_enable=YES</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> service choreographr start</span></span></code></pre>
-<p>The script is <strong>installed but never auto-enabled</strong> — the <code>sysrc</code> line is the
-opt-in. <code>choreographr_user</code>, <code>choreographr_command</code>, <code>choreographr_base_dir</code>,
-and <code>choreographr_flags</code> can be overridden in <code>/etc/rc.conf</code>.</p>
+<p>When the installer staged the script, its source is
+<code>~/.local/bin/choreographr.rc</code>. The script is <strong>installed but never
+auto-enabled</strong> — the <code>sysrc</code> line is the opt-in. <code>choreographr_user</code>,
+<code>choreographr_command</code>, <code>choreographr_base_dir</code>, and <code>choreographr_flags</code> can
+be overridden in <code>/etc/rc.conf</code>.</p>
 <h2 id="android-termux">Android (Termux)
 <a class="zola-anchor" href="#android-termux" aria-label="Anchor link for: android-termux">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -575,7 +634,16 @@ and <code>choreographr_flags</code> can be overridden in <code>/etc/rc.conf</cod
 <code>.deb</code>. <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-termux_0.2.4_aarch64.deb">Download</a> it, or install it inside a Termux shell with <code>pkg</code>:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">curl</span><span style="color: #A6E3A1;"> -fL -O https://github.com/choreographr/choreographr/releases/download/v0.2.4/choreographr-termux_0.2.4_aarch64.deb</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">pkg</span><span style="color: #A6E3A1;"> install ./choreographr-termux_0.2.4_aarch64.deb</span></span></code></pre>
-<p>It installs <code>choreographr</code> and <code>choreo-tui</code> under Termux's <code>$PREFIX</code>.</p>
+<p>It installs <code>choreographr</code> and <code>choreo-tui</code> into <code>$PREFIX/bin</code>. The package
+declares no dependencies (the binaries are static NDK/bionic executables) and
+runs no maintainer scripts — Termux's <code>dpkg</code> runs as the app uid, with no root.</p>
+<p>The tarball is the fallback: extract <code>choreographr-&lt;version&gt;-aarch64-linux-android.tar.gz</code>
+inside a Termux shell and copy the shipped binaries into Termux's bin
+directory:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cp</span><span style="color: #A6E3A1;"> choreographr choreo-tui</span><span> $PREFIX</span><span style="color: #A6E3A1;">/bin/</span><span style="color: #9399B2;"> &amp;&amp;</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">chmod</span><span style="color: #A6E3A1;"> +x</span><span> $PREFIX</span><span style="color: #A6E3A1;">/bin/{choreographr,choreo-tui}</span></span></code></pre>
+<p>These binaries are plain NDK/bionic executables — no root, and no Termux
+packages beyond the basics.</p>
 <h2 id="windows-x86-64">Windows (x86_64)
 <a class="zola-anchor" href="#windows-x86-64" aria-label="Anchor link for: windows-x86-64">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -588,6 +656,33 @@ and <code>choreo-tui.exe</code> to your <code>PATH</code>.</p>
 <p>The Windows build is built and smoke-tested by CI and published with every
 release next to the other assets, under the same combined <code>SHA256SUMS</code>. Bugs are
 welcome on the <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/issues">issue tracker</a>.</p>
+<h2 id="running-the-daemon">Running the daemon
+<a class="zola-anchor" href="#running-the-daemon" aria-label="Anchor link for: running-the-daemon">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The daemon is a user service that <strong>you</strong> start — installers place the service
+file but never enable it. One of:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">systemctl</span><span style="color: #A6E3A1;"> --user enable --now choreographr</span><span style="color: #9399B2;font-style: italic;">       # Linux: unit ships with the .deb/.rpm and the tarball</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">brew</span><span style="color: #A6E3A1;"> services start choreographr</span><span style="color: #9399B2;font-style: italic;">                 # macOS: Homebrew launchd agent</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">launchctl</span><span style="color: #A6E3A1;"> load ~/Library/LaunchAgents/com.choreographr.daemon.plist</span><span style="color: #9399B2;font-style: italic;">   # macOS: non-Homebrew (curl installer)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">sudo</span><span style="color: #A6E3A1;"> service choreographr start</span><span style="color: #9399B2;font-style: italic;">                  # FreeBSD: after installing the rc.d script (see FreeBSD above)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">choreographr</span><span style="color: #9399B2;font-style: italic;">                                     # ...or just run it in a terminal</span></span></code></pre>
+<p>The non-Homebrew launchd plist expects <code>/opt/homebrew/bin/choreographr</code> — edit
+its <code>ProgramArguments</code> if your binaries live elsewhere.</p>
+<p>You don't strictly have to start the daemon yourself: when <code>choreo-tui</code>'s
+connection attempt finds nothing listening on the socket, it autostarts one — a
+private daemon spawned with <code>--auto-exit</code>, which shuts down when the last
+client disconnects. Daemon logs land in
+<code>$XDG_STATE_HOME/choreographr/daemon-&lt;pid&gt;.log</code>. A second <code>choreographr</code>
+refuses to start while another daemon is already listening.</p>
+<p>The daemon listens on the Unix socket <code>$XDG_RUNTIME_DIR/choreographr.sock</code> and
+stores its data under <code>~/.local/share/choreographr/</code> (see
+<a href="https://choreographr.com/agent/docs/configuration/">Configuration</a>).</p>
+<p><code>--version</code> prints the version with the release series' name — e.g.
+<code>choreographr &lt;version&gt; (&lt;series name&gt;)</code> — on all five binaries, or the bare
+version for an unnamed series. Once the daemon is up, attach a client
+(<code>choreo-tui</code>; the bridges via <code>cargo run -p choreo-im</code> / <code>-p choreo-acp</code>).</p>
 <h2 id="any-platform-cargo-binstall">Any platform — cargo-binstall
 <a class="zola-anchor" href="#any-platform-cargo-binstall" aria-label="Anchor link for: any-platform-cargo-binstall">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -601,15 +696,19 @@ prebuilt binary is available from its
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> binstall choreographr choreo-tui</span></span></code></pre>
 <p>binstall reads the <code>[package.metadata.binstall]</code> metadata declared by each
 crate, resolves the matching GitHub release asset for your platform (on glibc
-Linux it uses the static musl tarball), verifies its checksum, and installs the
-binary that crate provides.</p>
+Linux that is the <code>-unknown-linux-gnu</code> tarball for the host target, so no
+<code>--target</code> is needed), verifies its checksum, and installs the binary that
+crate provides. No Zig toolchain is needed.</p>
 <h2 id="from-source-with-cargo">From source with Cargo
 <a class="zola-anchor" href="#from-source-with-cargo" aria-label="Anchor link for: from-source-with-cargo">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> install choreographr choreo-tui --locked</span></span></code></pre>
-<p>This builds the daemon and the terminal client from crates.io.</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> install choreographr choreo-tui choreo-im choreo-acp --locked</span></span></code></pre>
+<p>This builds the daemon, the terminal client, and the <code>choreo-im</code> / <code>choreo-acp</code>
+bridges from crates.io. Cargo accepts multiple package specs on crates.io and
+with <code>--git</code>; from a local clone, run one <code>cargo install --path &lt;crate-dir&gt;</code> per
+crate.</p>
 <p>Requirements: a <a rel="noopener external" target="_blank" href="https://rustup.rs/">Rust toolchain</a> — minimum supported Rust
 version (MSRV) is <strong>1.100.0</strong> — and <strong>Zig 0.17.1 or newer</strong> on your <code>PATH</code>.
 Zig compiles the <a rel="noopener external" target="_blank" href="https://crates.io/crates/zlob"><code>zlob</code></a> crate, a
@@ -618,6 +717,8 @@ SIMD-accelerated globbing and file-walking library that powers the agent's
 at build time. Install Zig from <a rel="noopener external" target="_blank" href="https://ziglang.org/download/">ziglang.org</a>
 (or your package manager — e.g. <code>brew install zig</code>, <code>apt install zig</code>,
 <code>pacman -S zig</code>).</p>
+<p>Only source builds need Zig — Homebrew, the <code>.deb</code>/<code>.rpm</code>, the tarballs, and
+<code>cargo binstall</code> all use prebuilt binaries.</p>
 <h2 id="blockchain-tools">Blockchain tools
 <a class="zola-anchor" href="#blockchain-tools" aria-label="Anchor link for: blockchain-tools">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

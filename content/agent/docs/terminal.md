@@ -128,23 +128,102 @@ limits, so an LLM-derived session title cannot spoof or reorder them.
 
 ## Detecting the terminal
 
-At startup the client identifies the terminal it is running in, the multiplexer
-or workspace manager hosting the pane, and the image protocol it actually
-negotiated, and records all of it in the TUI log.
+At startup the client identifies the terminal it is running in — its identity,
+version, platform, host layer (the multiplexer or workspace manager owning the
+pane), and the image protocol it actually negotiated — and records all of it in
+the TUI log.
 
 `Alt+T` (or `/terminal`) opens a read-only **Terminal page** summarising what
-was negotiated — identity, host layer, image protocol, and every
-escape-sequence feature that is **missing**, with the fix for each, per terminal
-and per platform. When the detected terminal or its host layer costs the client
-something it uses — clipboard copy, images, atomic frames, frame-accurate keys —
-the welcome panel names the gap and the terminals that close it, including the
-macOS "Option as Alt" setting. Advice is deliberately withheld when the
-terminal is unrecognised, when a multiplexer owns the pane, or when a workspace
-manager does. Inside a workspace manager, a feature that layer implements
-itself reads **supported (host)** rather than unknown, because a hosted pane
-cannot identify the terminal underneath it.
+was negotiated: identity, version, platform, host layer, image protocol, and the
+seven escape-sequence features the client checked — each marked supported, not
+supported, or unknown, where "unknown" means the client could not settle the
+question and never counts against you — plus the copy-pasteable fix for every
+gap: the macOS "Option as Alt" setting for the detected terminal, the tmux
+lines below, or, in a hosted pane, a note that terminal advice does not apply
+there.
 
-## Reporting to a workspace manager
+When the terminal (or its host layer) settles one of the features the client
+uses — clipboard copy-on-select, inline images, flicker-free frame redraws, or
+disambiguated modified keys such as `Shift+Enter` — as unsupported, the welcome
+panel says which one and recommends terminals that support it on your platform,
+then stays silent once nothing is missing. If you see no advice, nothing about
+your terminal is costing you a feature. Advice is deliberately withheld when
+the terminal is unrecognised, when a multiplexer owns the pane, or when a
+workspace manager does. Inside a workspace manager, a feature that layer
+implements itself reads **supported (host)** rather than unknown, because a
+hosted pane cannot identify the terminal underneath it.
+
+## Recommended terminals
+
+| Platform | Terminal | Install |
+|---|---|---|
+| macOS | [Ghostty](https://ghostty.org) | `brew install --cask ghostty` |
+| macOS | [iTerm2](https://iterm2.com) | `brew install --cask iterm2` |
+| Linux | [Ghostty](https://ghostty.org) | your distribution's package, or build from source |
+| Linux | [kitty](https://sw.kovidgoyal.net/kitty/) | `apt install kitty` (or `dnf install kitty`) |
+| Linux | [WezTerm](https://wezfurlong.org/wezterm/) | your distribution's package, or [wezterm.org](https://wezfurlong.org/wezterm/) |
+| Windows | Windows Terminal | `winget install Microsoft.WindowsTerminal` |
+| Windows | [WezTerm](https://wezfurlong.org/wezterm/) | `winget install wez.wezterm` |
+
+Android offers no recommendation: the terminal is the app you already chose.
+
+## macOS: Option as Alt
+
+macOS composes a character for `Option+key` before any application sees it, so
+a chord reaches the app as Meta only once the terminal is told to send Option
+as one. Two cases need no setting: a layout that already maps Option to Meta
+(the U.S. Standard and U.S. International layouts do), and any combination that
+composes to no printable character. The setting, per terminal:
+
+| Terminal | Setting |
+|---|---|
+| Ghostty | `macos-option-as-alt = true` in `~/.config/ghostty/config` (the U.S. Standard and U.S. International layouts already default to on) |
+| kitty | `macos_option_as_alt both` in `~/.config/kitty/kitty.conf` |
+| Alacritty | `[window] option_as_alt = "Both"` in `~/.config/alacritty/alacritty.toml` |
+| WezTerm | `send_composed_key_when_right_alt_is_pressed = false` in `~/.wezterm.lua` (the right Option key composes by default; the left one already sends Alt) |
+| iTerm2 | Profiles → Keys → Left/Right Option Key = **Esc+** |
+| Terminal.app | Profiles → Keyboard → **Use Option as Meta key** |
+
+## tmux and other multiplexers
+
+Under tmux, two settings let the client's features reach the pane. Put them in
+`~/.tmux.conf` (or run them at tmux's `prefix + :` prompt):
+
+```text
+set -g extended-keys on
+set -g allow-passthrough on
+```
+
+Frame synchronization additionally needs **tmux 3.7 or newer**; below that,
+redraws tear. Zellij needs nothing — it forwards these features already. GNU
+screen does not forward them at all, so run inside tmux or zellij instead.
+
+A layer that owns the pane — a workspace manager hosting `choreo-tui` as one of
+its panes — keeps its own screen model and forwards what it chooses, so the
+panel's advice is to run the client in a terminal directly rather than to pick a
+different terminal underneath the host.
+
+## Running inside a workspace manager
+
+The client works as one pane of a terminal workspace manager (Herdr, Rex, or any
+other). Run the **daemon as a user service** — a systemd user unit, launchd
+agent, or the equivalent — and start the **client in the pane**, so restarting
+the pane never takes the daemon and its sessions down with it.
+
+Start the client with `--attach <SESSION_ID>` (the CLI form of `/session switch
+<id>`): the pane then always opens the session it was showing rather than
+whatever the daemon considers most recent. That flag is also what makes a pane
+**resumable** after the pane or the host restarts, because the client hands the
+host a resume command of the same shape.
+
+Rebind the workspace manager's **prefix key** away from the chords the composer
+binds: every client command is an `Alt+<key>` (or `Alt+Shift+<key>`) chord
+(`Alt+M` models, `Alt+A` accounts, `Alt+T` terminal, `Alt+Q` quit, `Alt+Enter`,
+`Alt+↑`/`Alt+↓`), so a host whose prefix is itself an `Alt+` chord swallows
+those keys before the client sees them. A `Ctrl+`-based prefix leaves them
+alone.
+
+### Reporting to the workspace manager
 
 Inside a terminal workspace manager that exposes a pane-reporting API, the
 client reports the attached session's state — `working`, `blocked`, or `idle` —
@@ -153,6 +232,17 @@ attention and bring it back after a restart. Reporting is **opt-in by
 environment**, sends only the state word and an already-sanitised one-line
 status, and never blocks the UI. The resume command names the session, so
 `choreo-tui --attach <id>` reopens exactly what was being shown.
+
+**Herdr** panes need no further setup: the client reports the attached session's
+state and its resume command to the pane through Herdr's own reporting command,
+so the host shows which pane needs attention and can bring the session back in
+the same pane. Only the state word and a one-line status leave the client —
+never a prompt, a response, or tool output — and the whole feature is inert
+outside a Herdr pane.
+
+**Rex** panes likewise need no extra configuration: session status reaches Rex
+through the **Program Status Protocol** (OSC 7501, the same records the client
+emits to any terminal that honours them), which Rex authors and implements.
 
 ## Input & keybindings
 
@@ -167,8 +257,10 @@ editing): `Alt+A` accounts, `Alt+S` sessions, `Alt+M` models, `Alt+R`
 reasoning, `Alt+H` help, `Alt+T` the Terminal page, `Alt+Q` quit,
 `Alt+Up`/`Alt+Down` undo/redo, `Alt+Shift+R` collapse or expand every reasoning
 section, and `Alt+Enter` continue. On macOS these are labelled with the glyph
-the keyboard actually carries — `⌥M`, not `Alt+M` — and a combination composes
-sensibly (`Ctrl+⌥M`).
+the keyboard actually carries — `⌥M`, not `Alt+M` — because the client spells
+the modifier the way the keyboard labels it for the platform it detected on
+this launch, so every surface agrees; every other platform keeps `Alt+`. A
+combination composes sensibly (`Ctrl+⌥M`).
 
 Every text field honours shell-style **readline editing keys**:
 `Ctrl+A`/`Ctrl+E` (start/end of line), `Ctrl+B`/`Ctrl+F` (one char),

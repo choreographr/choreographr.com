@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -408,6 +408,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -466,6 +473,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -479,9 +494,14 @@
       <p>The <code>blockchain</code> group adds read-only query tools for EVM
 (Ethereum-compatible) and Substrate/Polkadot chains, built on <code>alloy</code> and
 <code>subxt</code>. It is not active by default — activate it with
-<code>load_tools blockchain</code>. The group is compiled in only when the daemon is
-built with the <code>blockchain</code> cargo feature (enabled in the release binaries);
-see <a href="https://choreographr.com/agent/docs/installation/#blockchain-tools">Installation</a>.</p>
+<code>load_tools blockchain</code>.</p>
+<p>The tools live in the <code>choreo-blockchain</code> crate, which also holds the <code>tokio</code>
+sidecar runtime the <code>alloy</code>/<code>subxt</code> clients run on. The group is compiled in
+only when the daemon is built with the <code>blockchain</code> cargo feature — <strong>off by
+default</strong>, so a plain build omits <code>alloy</code>, <code>subxt</code>, and <code>tokio</code> entirely (the
+release binaries enable it). To enable it while running from source:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr --features blockchain</span></span></code></pre>
+<p>See <a href="https://choreographr.com/agent/docs/installation/#blockchain-tools">Installation</a>.</p>
 <h2 id="evm-tools">EVM tools
 <a class="zola-anchor" href="#evm-tools" aria-label="Anchor link for: evm-tools">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

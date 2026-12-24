@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -399,6 +399,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -457,6 +464,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -468,19 +483,24 @@
         /agent/docs/monitoring/
       </div>
       <p>The daemon can expose an OpenMetrics (Prometheus) endpoint:</p>
-<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr --features metrics -- --metrics-addr 127.0.0.1:9464</span></span></code></pre>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr -- --metrics-addr 127.0.0.1:9464</span></span></code></pre>
 <p>When <code>--metrics-addr</code> is provided, a dedicated HTTP thread serves <code>GET /metrics</code>
 at the given address. Without the flag, no metrics server is started.</p>
 <p>The endpoint is compiled in via the <code>metrics</code> cargo feature, which is <strong>off by
-default</strong> — a plain build omits the Prometheus machinery entirely. Release
-binaries enable it explicitly, so installed binaries keep <code>/metrics</code>. Built
-without the feature, the daemon still accepts <code>--metrics-addr</code> but refuses to
-start with a clear error telling you to rebuild with <code>--features metrics</code>.</p>
+default</strong> — a plain build omits the Prometheus machinery entirely, and a build
+without the feature that is given <code>--metrics-addr</code> still accepts the flag but
+refuses to start with a clear error telling you to rebuild with
+<code>--features metrics</code>. To enable the endpoint:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr --features metrics -- --metrics-addr 127.0.0.1:9464</span></span></code></pre>
+<p>Release binaries enable <code>metrics</code> explicitly via <code>scripts/release.sh</code>, so
+installed binaries keep <code>/metrics</code>.</p>
 <h2 id="metrics">Metrics
 <a class="zola-anchor" href="#metrics" aria-label="Anchor link for: metrics">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
+<p>The endpoint exposes session counts, connection counts, request latency, API call
+latency, tool execution time, and error breakdowns:</p>
 <table><thead><tr><th>Metric</th><th>Type</th><th>Labels</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>choreo_sessions_active</code></td><td>Gauge</td><td>—</td><td>Active sessions</td></tr>
 <tr><td><code>choreo_connections_active</code></td><td>Gauge</td><td>—</td><td>Active client connections</td></tr>
@@ -497,10 +517,10 @@ start with a clear error telling you to rebuild with <code>--features metrics</c
 <tr><td><code>choreo_tool_execution_duration_seconds</code></td><td>Histogram</td><td><code>tool</code></td><td>Per-tool execution time</td></tr>
 <tr><td><code>choreo_api_call_duration_seconds</code></td><td>Histogram</td><td><code>model</code>, <code>endpoint</code></td><td>API round-trip time</td></tr>
 </tbody></table>
-<p>Process-level metrics (RSS, CPU, FD count) are also exposed via the
+<p>Process-level metrics (RSS, CPU, file descriptors) are also exposed via the
 <code>prometheus</code> crate's <code>process</code> feature.</p>
-<p>All operations are atomic (no locks), and a dedicated thread serves the
-endpoint via <code>tiny_http</code>, polling the shutdown flag every second.</p>
+<p>All operations are atomic (no locks), and a dedicated thread serves the endpoint
+via <code>tiny_http</code>, polling the shutdown flag every second.</p>
 
       
     </article>

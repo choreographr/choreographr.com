@@ -33,6 +33,12 @@ refreshes the session's recorded provider slug, so slug-keyed facts such as the
 context window and reasoning capability stay exact instead of going stale until
 the next request.
 
+`accounts.toml` is watched and **reloads automatically** when edited
+externally: the daemon re-reads, applies the change, drops cached providers for
+accounts that disappeared and rebuilds them for ones whose config changed, and
+pushes the fresh list to connected clients. The daemon's own `/add-key` writes
+are detected and ignored as no-ops.
+
 ```toml
 [[account]]
 name = "main"
@@ -78,6 +84,8 @@ OAuth grant) over the local socket or the Noise-encrypted TCP connection — no
 key material rides the add path — and the daemon encrypts it to its own binding
 public key before it reaches disk. The daemon starts **locked**, so an add is
 refused until you `/unlock`; `/lock` clears credentials from memory again.
+Sessions can be created and browsed while the daemon is locked — credentials are
+only required when running prompts.
 
 ### OAuth sign-in
 
@@ -110,19 +118,44 @@ provider's API-key behaviour in place.
 
 ## Providers
 
-Choreographr supports **200+ providers** across three wire protocols:
+Choreographr supports **200+ providers** — 208 in the bundled catalog — across
+three wire protocols:
 
-- **OpenAI-compatible** — OpenAI, DeepSeek, Mistral, xAI, Groq, Together AI,
-  OpenRouter, Hugging Face, GitHub Models, NVIDIA NIM, Cerebras, Fireworks AI,
-  Alibaba (Qwen), Moonshot AI (Kimi), Perplexity, Z.ai, Ollama, LM Studio, and
-  many more.
+- **OpenAI-compatible** — OpenAI, DeepSeek, Mistral, xAI Grok, Groq, Together
+  AI, OpenRouter, Hugging Face, GitHub Models, GitHub Copilot, NVIDIA NIM,
+  Cerebras, Fireworks AI, Alibaba (Qwen), Moonshot AI (Kimi), Perplexity, Z.ai,
+  Xiaomi MiMo, Qwen Token Plan, OpenCode Zen/Go, Ollama (local/cloud), LM
+  Studio, and many regional or niche gateways.
 - **Anthropic Messages** — Anthropic Claude, MiniMax, Vercel AI Gateway, Kimi
   Code, and more.
 - **Google Generative AI** — Google Gemini.
 
+### Model APIs
+
+Currently Choreographr supports the following model APIs:
+
+- **OpenAI** — Chat Completions (used by almost all model providers) and
+  Responses, including
+  [programmatic tool calling](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)
+  (gpt-5.6+ models)
+- **Anthropic**
+- **Gemini**
+
+Other major APIs will be supported in future:
+
+- AWS Bedrock Runtime
+- Google Vertex AI
+- Azure OpenAI (classic)
+- AWS SageMaker
+- gRPC-based inference servers (Triton, ONNX Runtime, TensorRT-LLM)
+- Cohere native API
+- AI21 native API
+- Ollama native `/api/chat`
+
 The provider/model catalog is built from **[models.dev](https://models.dev)**
 plus policy overlays that supply everything models.dev can't express. Adding a
-new OpenAI-compatible provider needs no client code.
+new OpenAI-compatible provider needs no client code. See the [`catalog/`](https://github.com/choreographr/choreographr/tree/master/choreo-ai-protocols/catalog)
+directory for the full provider list.
 
 A resold offering can name the models.dev record it is a resale of
 (`canonical_model_id`), so a provider whose own entry lists no limits still
@@ -137,24 +170,60 @@ modality gates) is still matched on the wire id exactly.
 
 The catalog is assembled in three layers, lowest precedence to highest:
 
-1. **models.dev base** — the provider/model information. A normalized snapshot
-   (`catalog.bin`) is compiled into the binary as the built-in fallback, while
-   the daemon keeps a **live** copy regenerated from models.dev at runtime
-   (cached on disk and re-fetched when stale; the embedded snapshot is used when
-   no live copy is available). It includes the following information: context
-   windows, output limits, reasoning support and levels, vision/image
+1. **models.dev base** — the provider/model information. In
+   `choreo-ai-protocols/catalog/`, a **models.dev snapshot** (`models.dev.json`,
+   a local, gitignored file that `catalog-gen` fetches from models.dev when
+   absent) is normalized into the embedded postcard blob `catalog.bin` — the
+   only committed catalog data file. `catalog.bin` is compiled into the binary
+   as the built-in fallback, while the daemon keeps a **live** copy regenerated
+   from models.dev at runtime (cached on disk and re-fetched when stale; the
+   embedded snapshot is used when no live copy is available). It carries the
+   provider/model facts: context windows, output limits, reasoning support and
+   levels, the Responses-API flag, per-model token prices, vision/image
    modalities, temperature, and deprecation.
 2. **Built-in overlay** — [`catalog/models-overlay.toml`](https://github.com/choreographr/choreographr/blob/master/choreo-ai-protocols/catalog/models-overlay.toml),
    compiled into the binary and merged at load time. It carries everything
    models.dev can't express: wire-protocol selection, endpoint policy, per-model
-   exceptions (e.g. Anthropic `tool_loop` passback pins, Responses-API flags),
-   and the local/niche providers models.dev doesn't cover (defined wholesale
-   with their full model lists).
+   passback exceptions (e.g. Anthropic `tool_loop` pins, Responses-API flags),
+   the prompt-cache TTL policy (`prompt_cache_short`/`prompt_cache_long`), the
+   per-session cache-affinity dialect (`cache_affinity`), the per-model
+   extended-retention spelling (`cache_retention`), request-body compression
+   (`request_compression = "gzip"`/`"zstd"`, opt-in since the server must
+   decompress), and the local/niche providers models.dev doesn't cover
+   (`ollama`, `kimi-code`, `custom-*`, …) defined wholesale with their full
+   model lists.
 3. **User overlay** — `~/.config/choreographr/models-overlay.toml`, optional and
    sharing the same schema, merged last so it wins. Use it to fix or extend the
-   catalog without rebuilding. It is **watched live** (alongside `accounts.toml`):
-   edits reload on change, deleting it falls back to the two built-in layers, and
-   `/refresh-models` re-reads it too.
+   catalog without rebuilding. It is **watched live** alongside `accounts.toml`,
+   and deleting it falls back to the two built-in layers; see
+   [Runtime refresh](#runtime-refresh).
+
+#### Runtime refresh
+
+At startup the daemon loads the base from the cache at
+`$XDG_DATA_HOME/choreographr/catalog.bin` (falling back to the embedded blob)
+and revalidates it against models.dev with an etag conditional GET on a
+background thread (304 keeps the cache; 200 normalizes, swaps, and persists it).
+Refresh pacing is a **25 h attempt cooldown**: at most one fetch per 25 h
+regardless of the last outcome (200, 304, or failure), anchored on a wall-clock
+attempt timestamp persisted in the daemon DB (`catalog_state`) and recorded
+before each fetch — so the cadence survives restarts, a crash mid-fetch cannot
+re-trigger an immediate re-fetch, and each daemon's fetch time drifts +1 h/day
+to spread load across the daily cycle. The startup fetch is gated: it runs
+immediately only when there is no valid cache, no recorded attempt, or the
+attempt is stale; otherwise the daemon skips the network hit and arms the
+revalidation timer for the remaining time. `/refresh-models` bypasses the
+cooldown at any time. The models.dev etag also lives in the DB and is written
+only after the cache bin is on disk (crash-safe ordering; a missing cache never
+sends `If-None-Match`).
+
+The user overlay is watched through a shared config-file watcher (together with
+`accounts.toml` and the ACL file) and reloads automatically on change; deleting
+it falls back to the built-in layers, and the config dir is created at startup so
+the watch installs even on a fresh system. `/refresh-models [--force]` re-fetches
+the upstream catalog on demand and re-reads the user overlay; a burst of requests
+is coalesced into one fetch, while each requester's status reflects its own
+`--force` flag.
 
 An overlay is a TOML file: add a `[provider.<slug>]` table for each provider you
 want to change, and a `[provider.<slug>.models."<model-id>"]` sub-table for each
@@ -248,21 +317,52 @@ overridden per-account:
 |---|---|
 | `base_url` | API base URL |
 | `streaming` | Enable/disable streaming responses |
+| `stream_options` | Include usage in stream |
 | `retry_max_attempts` | Max retry count on transient errors |
-| `retry_initial_backoff_ms` | Initial backoff between retries (ms) |
-| `retry_max_backoff_ms` | Max backoff between retries (ms) |
+| `retry_initial_backoff_ms` | Initial backoff between retries (ms); must not exceed `retry_max_backoff_ms`. Capped at 3,600,000 ms (1 h) like the max — an over-ceiling value is rejected when the accounts file loads and at `accounts add`, and the library clamps it with a warning for programmatic configs |
+| `retry_max_backoff_ms` | Max backoff between retries (ms). This is the `Retry-After` budget: a 429/503 whose `Retry-After` exceeds it fails immediately instead of retrying. Capped at 3,600,000 ms (1 h) — an over-ceiling value is rejected when the accounts file loads and at `accounts add`, and the library clamps it with a one-time warning (per distinct value) for programmatic configs |
 | `connect_timeout_secs` | TCP connect timeout |
 | `request_timeout_secs` | HTTP request timeout |
+| `total_timeout_secs` | Wall-clock deadline for a single request attempt including the streaming body (default 3600 s; 0 disables). Complements `request_timeout_secs` (idle/no-progress): armed before the request is sent and re-armed on each retry, so one attempt's budget spans DNS → connect → headers → body (ureq's `timeout_global` bounds it from DNS through the first body byte, and the SSE consumer enforces the same deadline with an exact timer, so it fires even when keep-alive bytes trickle in). Expiry surfaces as a dedicated `deadline_exceeded` error. Each retry restarts the deadline, so retries + backoff can exceed it in aggregate |
+| `model_list_path` | Custom models list endpoint path |
+| `responses_path` | Custom responses endpoint path |
+| `chat_completions_path` | Custom chat completions endpoint path |
 | `default_request_format` | Request format: `"chat_completions"` or `"responses"` |
+| `chat_completions_max_tokens` | Default max tokens for chat completions |
+| `model_max_tokens` | Per-model max token caps |
+| `chat_completions_max_tokens_field` | Token field: `"max_tokens"` or `"max_completion_tokens"` |
+| `model_max_tokens_fields` | Per-model token field overrides |
+| `responses_max_output_tokens` | Default max output tokens for the Responses API |
+| `model_responses_max_output_tokens` | Per-model max output tokens for the Responses API |
 | `programmatic_tool_calling` | Enable programmatic tool calling (Responses API, gpt-5.6+) |
-| `context_window` | Default context window for all models |
+| `context_window` | Default context window for all models (overrides catalog defaults) |
+| `model_context_windows` | Per-model context window overrides (e.g. `{"gpt-4.1-nano": 1048576}`) |
 | `meter` | Billing meter for prompt-cache warming: `payg`, `tokens`, `requests`, `flat`, or `unknown` |
 | `cache_warming` | Per-account override of the global `[cache_warming]` mode |
 | `prompt_cache_affinity` | Force the per-session cache-affinity body field on or off for this account (omitted = follow the provider catalog's capability). A **stateless Responses** provider (the ChatGPT/Codex dialect) is outside the verified prompt-cache surface and never receives the field, whatever this says |
 
+Every token limit above (`chat_completions_max_tokens`, `model_max_tokens`,
+`responses_max_output_tokens`, `model_responses_max_output_tokens`) is clamped
+down to the catalog's per-model `max_output_tokens` fact
+(`lookup_max_output_tokens`) when the lookup resolves and the request exceeds it;
+a lower request is never raised, and unknown models or `0` (unknown) pass through
+untouched.
+
+> **Transient gateway 400s.** On the opencode.ai zen/go gateway, a `400` that
+> carries the gateway's own message-content rejection (`Message content must
+> contain text` / `… supports text content only`) or its opaque model-only stub
+> is resent up to two more times: the gateway enforces that content check on only
+> some routes, so the identical request bytes can be rejected once and accepted
+> on a retry. No other provider's `400` is retried, the extra attempts are
+> independent of the per-send budget, and `retry_max_attempts = 1` disables it.
+
 The Responses API is fully supported — including tool use, streaming, reasoning
-effort slugs, multi-turn chaining via `previous_response_id`, and
-**programmatic tool calling** (gpt-5.6+ models).
+effort slugs (mapped to the `reasoning_effort` wire field), multi-turn chaining
+via `previous_response_id`, and **programmatic tool calling** (gpt-5.6+ models).
+With `default_request_format = "responses"`, system messages go into the `input`
+array and tool results into `function_call_output` input items. Programmatic tool
+calling auto-enables for gpt-5.6 models using the Responses API; set
+`programmatic_tool_calling = true` to override.
 
 ### The ChatGPT/Codex backend
 

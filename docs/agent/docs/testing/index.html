@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -399,6 +399,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -457,6 +464,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -467,24 +482,83 @@
       <div class="text-sm text-night-400 font-mono mb-6">
         /agent/docs/testing/
       </div>
-      <p>The recommended test runner is <strong>cargo-nextest</strong> (<code>cargo install cargo-nextest</code>),
-wrapped by cargo aliases:</p>
+      <h2 id="test-runner">Test runner
+<a class="zola-anchor" href="#test-runner" aria-label="Anchor link for: test-runner">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The recommended test runner is <strong>cargo-nextest</strong> (<a rel="noopener external" target="_blank" href="https://nexte.st">nexte.st</a>;
+<code>cargo install cargo-nextest</code>, or <code>brew install nextest</code> on macOS), wrapped by
+cargo aliases:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> test-fast</span><span style="color: #9399B2;font-style: italic;">           # unit tests (nextest; one process per test)</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> test-lean</span><span style="color: #9399B2;font-style: italic;">           # unit tests with every optional feature off</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> test-integration</span><span style="color: #9399B2;font-style: italic;">    # integration tests — the #[ignore] suite</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> test-all</span><span style="color: #9399B2;font-style: italic;">            # unit + integration in one pass</span></span></code></pre>
+<p>Nextest runs every test in its own process, in parallel across all cores, with
+per-test timeouts and retries; the aliases fail with "no such command" until it
+is on <code>PATH</code>. The unit-vs-integration split is the same as libtest's:
+integration tests live in crate-level <code>tests/</code> and are marked <code>#[ignore]</code>.</p>
+<p><code>cargo test-lean</code> is the feature-off run: it compiles the workspace with every
+optional feature that is not in <code>default</code> disabled (metrics, blockchain,
+mimalloc) — the only configuration that builds the metrics no-op stub backend
+and the feature-off <code>--metrics-addr</code> startup refusal in <code>server/lifecycle.rs</code>,
+which the <code>--all-features</code> aliases never compile, so <code>test-lean</code> catches a stub
+drifting out of sync with the real backend. The MCP tool group is on by default,
+so <code>test-lean</code> compiles that real backend; the feature-off <code>McpManager</code> stub is
+exercised by the iOS build instead, which consumes <code>choreo-daemon</code> with
+<code>default-features = false</code>.</p>
 <p>Without nextest, the same suites run through plain libtest:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> test</span><span style="color: #9399B2;font-style: italic;">                # unit tests</span></span>
 <span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> test -- --ignored</span><span style="color: #9399B2;font-style: italic;">   # integration tests</span></span></code></pre>
 <p>And regardless of the runner:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> clippy --workspace --all-targets</span><span style="color: #9399B2;font-style: italic;">   # lints</span></span>
-<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> fmt --all</span><span style="color: #9399B2;font-style: italic;">                          # formatting</span></span></code></pre>
-<p>The repo builds on <strong>nightly</strong> Rust by default (<code>rust-toolchain.toml</code>), so every
-<code>cargo</code> command picks up fast per-profile <code>-Z</code> flags automatically; stable is a
-supported opt-out via the <code>just build-stable</code> / <code>test-stable</code> recipes.</p>
-<p>The workspace targets an MSRV of <strong>1.100.0</strong>, declared via <code>rust-version</code> in every
-crate manifest (inherited from <code>[workspace.package]</code>). Keep code and dependencies
-within this floor.</p>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> fmt --all</span><span style="color: #9399B2;font-style: italic;">                          # formatting</span></span></code></pre><h3 id="nextest-profile">Nextest profile
+<a class="zola-anchor" href="#nextest-profile" aria-label="Anchor link for: nextest-profile">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>The nextest profile lives in <code>.config/nextest.toml</code>: <code>fail-fast = false</code> (run
+the whole suite even after a failure) and a 120s <code>slow-timeout</code> that aborts any
+hung test. On a 16-core machine a warm <code>cargo test-all</code> clears the entire suite
+(~4,100 tests, unit + integration) in ~10s wall. <code>test-all</code> excludes
+<code>choreo-gui</code> (its Slint/Skia stack is too heavy for every gate run, matching its
+<code>default-members</code> exclusion); run its tests with <code>just test-gui</code>. Nextest wins
+on two fronts: it parallelizes across test binaries (libtest runs them one at a
+time) and runs every test in its own process — which is also why the
+one-binary-per-crate layout below costs nothing in isolation. Useful raw
+invocations:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> nextest run --workspace -E &#39;test(ignored)&#39;</span><span style="color: #9399B2;font-style: italic;">        # filterset: integration only</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> nextest run --workspace --retries</span><span style="color: #FAB387;"> 2</span><span style="color: #9399B2;font-style: italic;">               # retry flaky tests</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> nextest run --workspace --partition count:1/2</span><span style="color: #9399B2;font-style: italic;">     # shard for CI</span></span></code></pre>
+<p>The <code>test-*</code> aliases bake in <code>--workspace</code>, so passing <code>-p &lt;crate&gt;</code> to them is
+rejected by cargo (conflicting flags) — run <code>cargo nextest run -p &lt;crate&gt;</code>
+directly to scope a run to a single crate.</p>
+<h2 id="toolchains">Toolchains
+<a class="zola-anchor" href="#toolchains" aria-label="Anchor link for: toolchains">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The repo builds on <strong>nightly</strong> Rust by default (<code>rust-toolchain.toml</code> pins
+<code>nightly</code>), so every <code>cargo</code> command — including per-crate ones such as
+<code>cargo check -p choreo-proto</code> or <code>cargo test -p choreo-sanitize</code> —
+automatically applies the fast per-profile <code>-Z</code> compiler flags
+(<code>-Zshare-generics</code> in dev, the parallel rustc frontend in dev and release). No
+opting in or remembering of flags is needed: a bare <code>cargo</code> command just builds
+fast. <code>rustup</code> auto-installs the pinned channel the first time <code>cargo</code> runs in
+the checkout.</p>
+<p>The source uses <strong>no nightly-only features</strong>, so the code also builds on any
+stable ≥ 1.100. Stable builds are a supported but explicit opt-out, because the
+nightly-only flags we wire in hard-block stable <em>Cargo</em>: use the <code>just</code> recipes,
+which temporarily strip those flags for one command and restore them:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> build-stable</span><span style="color: #9399B2;font-style: italic;">   # build on stable (release by default)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check-stable</span><span style="color: #9399B2;font-style: italic;">   # type-check on stable</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test-stable</span><span style="color: #9399B2;font-style: italic;">    # unit tests on stable</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> msrv</span><span style="color: #9399B2;font-style: italic;">           # check the workspace on the declared MSRV floor itself</span></span></code></pre>
+<p>The MSRV floor is declared as <code>rust-version</code> in every crate manifest (inherited
+from <code>[workspace.package]</code>) and re-synced during the release preflight; keep code
+and dependencies within it. See
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/blob/master/RELEASE.md">RELEASE.md</a>
+for the preflight.</p>
 <h2 id="test-infrastructure">Test infrastructure
 <a class="zola-anchor" href="#test-infrastructure" aria-label="Anchor link for: test-infrastructure">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -492,9 +566,280 @@ within this floor.</p>
 </h2>
 <p>Tests use <code>UnixStream::pair()</code> for socket-less daemon↔client communication, and
 mock HTTP servers for API simulation. Test coverage spans the protocol layer,
-client core, daemon lifecycle, provider clients (SSE parsing,
-request construction, catalog lookups), and the TUI/GUI app state.</p>
+client core, daemon lifecycle, provider clients (SSE parsing, request
+construction, catalog lookups), and the TUI/GUI app state.</p>
+<p>Each crate keeps its integration suite in ONE <code>tests/it/main.rs</code> binary (one
+module per test file), NOT one binary per file: cargo compiles each <code>tests/*.rs</code>
+into a separate binary that statically links the whole library, so a 33-file
+suite meant 33 relinks on every change. Nextest still runs every test in its own
+process, so the consolidation changes nothing observable (see <code>AGENTS.md</code>).</p>
 <p>See <code>ARCHITECTURE.md</code> for the test-runner and infrastructure details.</p>
+<h3 id="mcp-conformance-suite">MCP conformance suite
+<a class="zola-anchor" href="#mcp-conformance-suite" aria-label="Anchor link for: mcp-conformance-suite">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>The MCP client is additionally checked against the official
+<code>@modelcontextprotocol/conformance</code> <strong>client</strong> suite: <code>just mcp-conformance</code>
+(or <code>scripts/mcp-conformance.sh</code>) builds the <code>mcp-conformance-client</code> harness
+and runs the pinned suite against it for <strong>both protocol eras</strong> — the stateful
+2025-11-25 wire and the stateless 2026-07-28 wire — diffed against the committed
+expected-failures baseline at
+<code>choreo-mcp/tests/conformance/expected-failures.yml</code>. It needs Node.js and
+network access, so it is a CI/release-time gate, not part of <code>pre-commit</code>. Every
+non-auth client scenario passes on both wires; the baseline records the OAuth
+scenarios (the bare conformance client connects with a static, unauthenticated
+transport and drives no sign-in, so it never gets past the server's 401
+challenge) and the un-advertised elicitation scenario. A new regression fails the
+run, and so does a baseline entry that has started passing, which is how the
+baseline shrinks as gaps are fixed.</p>
+<h2 id="build-from-source">Build from source
+<a class="zola-anchor" href="#build-from-source" aria-label="Anchor link for: build-from-source">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Requires a <a rel="noopener external" target="_blank" href="https://rustup.rs/">Rust toolchain</a> — minimum supported Rust version
+(MSRV) is <strong>1.100.0</strong> — and a <a rel="noopener external" target="_blank" href="https://ziglang.org/">Zig toolchain</a> <strong>0.17.1 or
+newer</strong> (<code>brew install zig</code>), which <code>choreographr</code> needs to compile the <code>zlob</code>
+glob/walker dependency:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">brew</span><span style="color: #A6E3A1;"> install zig</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> build --release</span></span></code></pre>
+<p>Start the daemon (info logging by default):</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr</span><span style="color: #9399B2;font-style: italic;">         # default log level: info</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr -- -v</span><span style="color: #9399B2;font-style: italic;">   # debug</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr -- -vv</span><span style="color: #9399B2;font-style: italic;">  # trace</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr -- -q</span><span style="color: #9399B2;font-style: italic;">   # warnings only</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreographr -- --log-file /tmp/choreo.log</span></span></code></pre>
+<p>Then a client — each is its own crate now:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreo-tui</span><span style="color: #9399B2;font-style: italic;">      # terminal UI</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreo-gui</span><span style="color: #9399B2;font-style: italic;">      # desktop app</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreo-im</span><span style="color: #9399B2;font-style: italic;">       # IM bridge</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> run --release -p choreo-acp</span><span style="color: #9399B2;font-style: italic;">      # ACP bridge for editors</span></span></code></pre>
+<p>Each client accepts the same <code>-v</code>/<code>-q</code> flags and the same <code>--log-file</code> as the
+daemon. Log-file paths, stderr mirroring, <code>RUST_LOG</code>, and pruning are covered by
+<a href="https://choreographr.com/agent/docs/configuration/">Configuration</a>.</p>
+<p><code>choreo-tui</code> also takes <code>--attach &lt;SESSION_ID&gt;</code> to open a specific session at
+startup (the CLI form of <code>/session switch &lt;id&gt;</code>), which lets a multiplexer or
+workspace manager resume on the exact session it was showing.</p>
+<h3 id="justfile">justfile
+<a class="zola-anchor" href="#justfile" aria-label="Anchor link for: justfile">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>A <a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/blob/master/justfile"><code>justfile</code></a>
+wraps the common workflows above — and the daemon run commands — in one place:
+<code>just</code> lists every recipe, and <code>just help</code> explains the prerequisites. Install
+<code>just</code> with <code>cargo install just</code> (or <code>brew install just</code> on macOS); the recipes
+require the same toolchain as <a href="https://choreographr.com/agent/docs/testing/#build-from-source">Build from source</a> (cargo
+≥ 1.100 + zig), and nextest only where noted:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> preflight</span><span style="color: #9399B2;font-style: italic;">            # verify cargo + zig (+ optional nextest) are present</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> build</span><span style="color: #9399B2;font-style: italic;">                # cargo build --workspace (release by default)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check</span><span style="color: #9399B2;font-style: italic;">                # cargo check --workspace --all-targets (fastest CI signal)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check-macos</span><span style="color: #9399B2;font-style: italic;">          # macOS cross-compile gate: type-check every lib for aarch64-apple-darwin</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check-windows</span><span style="color: #9399B2;font-style: italic;">        # Windows cross-compile gate: type-check every lib for x86_64-pc-windows-gnu</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check-cross</span><span style="color: #9399B2;font-style: italic;">          # both foreign-target gates above in one command (check-windows + check-macos)</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test</span><span style="color: #9399B2;font-style: italic;">                 # full suite via nextest (alias of just test-all)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test-fast</span><span style="color: #9399B2;font-style: italic;">            # unit tests via nextest</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test-lean</span><span style="color: #9399B2;font-style: italic;">            # unit tests, every optional feature off (nextest)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test-integration</span><span style="color: #9399B2;font-style: italic;">     # integration tests (the #[ignore] suite) via nextest</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test-libtest</span><span style="color: #9399B2;font-style: italic;">         # unit tests via libtest (no nextest required)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test-crate choreo-proto</span><span style="color: #9399B2;font-style: italic;">   # a single crate via nextest</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> test-gui</span><span style="color: #9399B2;font-style: italic;">             # the GUI crate alone (excluded from `test-all`/`test-fast`)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> msrv</span><span style="color: #9399B2;font-style: italic;">                 # check the workspace on the declared MSRV floor (root Cargo.toml&#39;s `rust-version`)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> coverage</span><span style="color: #9399B2;font-style: italic;">             # line coverage of the test-all suite (cargo-llvm-cov ≥ 0.9.1; extra args pass through, e.g. --html --open)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> coverage-lcov</span><span style="color: #9399B2;font-style: italic;">        # the same as an lcov file + per-crate summary table (what the coverage CI job runs)</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> fmt</span><span style="color: #9399B2;font-style: italic;">                  # cargo fmt --all</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> clippy</span><span style="color: #9399B2;font-style: italic;">               # lint the workspace (all targets + features)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check-supply-chain</span><span style="color: #9399B2;font-style: italic;">   # dependency gate: deny.toml bans + RustSec advisories + cache scan</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> install-cargo-deny</span><span style="color: #9399B2;font-style: italic;">   # install the policy tool (cargo-deny) that check-supply-chain prefers</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> pre-commit</span><span style="color: #9399B2;font-style: italic;">           # the commit gate: clippy-strict + test-all + fmt</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> pre-release</span><span style="color: #9399B2;font-style: italic;">          # the release gate: preflight + release-state + fmt-check + clippy-strict + test-all + the supply-chain guard + crates.io token check, then push master + dispatch the release-workflow dry run</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> release-notes X.Y.Z</span><span style="color: #9399B2;font-style: italic;">  # preview the release notes, generated from commit messages by git-cliff</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check-release-state</span><span style="color: #9399B2;font-style: italic;">  # release preflight: on master, clean, not behind origin/master</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> check-crates-io-token</span><span style="color: #9399B2;font-style: italic;">  # confirm the stored crates.io token authenticates (release preflight)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> release-workflow-dry-run</span><span style="color: #9399B2;font-style: italic;">  # push master + kick the release workflow (workflow_dispatch; builds all platforms, creates no release)</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> daemon -v</span><span style="color: #9399B2;font-style: italic;">            # run the daemon with debug logging</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> tui / gui / im / acp</span><span style="color: #9399B2;font-style: italic;"> # run the other clients (im takes e.g. `just im telegram`)</span></span></code></pre>
+<p><code>just --set profile debug build</code> switches the build profile (default <code>release</code>);
+<code>CARGO_FLAGS</code> (env) appends flags to every cargo invocation. The nextest-backed
+recipes (<code>test</code>, <code>test-fast</code>, <code>test-lean</code>, <code>test-integration</code>, <code>test-all</code>,
+<code>test-crate</code>, <code>shard</code>, <code>retry</code>) fail with an install hint until <code>cargo-nextest</code>
+is on <code>PATH</code>. The coverage recipes additionally need cargo-llvm-cov ≥ 0.9.1 and
+the <code>llvm-tools-preview</code> component (<code>just install-cargo-llvm-cov</code> installs
+both); the <code>coverage</code> CI workflow runs <code>just coverage-lcov</code> and posts the
+per-crate table on each run's summary page.</p>
+<h3 id="android-termux-binaries">Android (Termux) binaries
+<a class="zola-anchor" href="#android-termux-binaries" aria-label="Anchor link for: android-termux-binaries">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>The suite binaries (<code>choreographr</code>, <code>choreo-tui</code>) run under Termux on Android.
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/blob/master/scripts/build-android.sh"><code>scripts/build-android.sh</code></a>
+cross-builds them via <a rel="noopener external" target="_blank" href="https://github.com/bbqsrc/cargo-ndk">cargo-ndk</a> and
+stages them in <code>target/android/&lt;abi&gt;/</code> — the staging tree that BOTH Termux
+release channels consume: <code>scripts/build-deb-termux.sh</code> packages it into the
+Termux-native <code>.deb</code> (<code>Architecture: aarch64</code>, files at Termux's real <code>$PREFIX</code>
+path <code>./data/data/com.termux/files/usr/bin/</code> — its dpkg installs against <code>/</code>
+with no chroot, so the package carries the absolute on-device path like
+upstream Termux packages do; no <code>Depends:</code>, no maintainer scripts — the
+release-page artifact), and the raw <code>adb push</code> flow below remains the tarball
+fallback. The staging lives under cargo's <code>target/</code>, not <code>dist/</code>, because
+<code>dist/</code> holds only final publishable artifacts. The build temporarily strips
+the workspace's per-profile <code>rustflags</code> (same mechanism as <code>just build-stable</code>)
+— profile rustflags apply regardless of <code>--target</code>, and <code>-C target-cpu=native</code>
+would emit host-CPU code that traps on Android devices. The scripts auto-detect
+common package-manager layouts (<code>/opt/android-ndk</code>, <code>/opt/android-sdk</code>) with no
+environment variables needed.</p>
+<h4 id="one-time-build-environment-setup">One-time build-environment setup
+<a class="zola-anchor" href="#one-time-build-environment-setup" aria-label="Anchor link for: one-time-build-environment-setup">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h4>
+<p>Principle: <strong>nothing under <code>/opt</code> is ever modified</strong> — package-manager trees
+(Arch: <code>/opt/android-ndk</code>, <code>/opt/android-sdk</code>) stay root-owned and read-only.
+The SDK that gradle and the <code>android</code> CLI write into lives in your home
+directory (<code>~/Android/Sdk</code>, Google's own default location), and the NDK is
+<em>read</em> from <code>/opt</code> via a symlink <em>inside your home SDK</em>. Arch package names are
+shown; on other distros use the Google NDK/cmdline-tools zips or distro
+packages.</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># 1. Rust cross-compilation targets (needed for both workflows):</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">rustup</span><span style="color: #A6E3A1;"> target add aarch64-linux-android x86_64-linux-android</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># 2. cargo-ndk — drives the NDK toolchain for the suite binaries:</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cargo</span><span style="color: #A6E3A1;"> install cargo-ndk</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># 3. Packages (Arch/AUR): gradle drives the GUI&#39;s Android build (see the</span></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;">#    note below); the rest are the NDK, the SDK cmdline-tools, and adb:</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">paru</span><span style="color: #A6E3A1;"> -S android-ndk android-sdk-cmdline-tools-latest android-tools gradle</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># 4. A JDK for the gradle APK build (see note below) — JDK 17/21/25 all work;</span></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;">#    JDK 26+ does NOT (gradle&#39;s Groovy rejects class file major version 70):</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">paru</span><span style="color: #A6E3A1;"> -S jdk21-openjdk</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># 5. User-owned SDK in the standard location (all unprivileged — the AUR</span></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;">#    cmdline-tools stay in /opt; we just borrow their binary via a symlink):</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">mkdir</span><span style="color: #A6E3A1;"> -p ~/Android/Sdk/cmdline-tools</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">ln</span><span style="color: #A6E3A1;"> -sfn /opt/android-sdk/cmdline-tools/latest ~/Android/Sdk/cmdline-tools/latest</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">ln</span><span style="color: #A6E3A1;"> -sfn /opt/android-ndk ~/Android/Sdk/ndk/</span><span style="color: #9399B2;">$(</span><span style="color: #89B4FA;font-style: italic;">sed</span><span style="color: #A6E3A1;"> -n &#39;s/^Pkg.Revision *= *//p&#39; /opt/android-ndk/source.properties</span><span style="color: #9399B2;">)</span></span>
+<span class="giallo-l"><span style="color: #CBA6F7;">export</span><span> ANDROID_HOME</span><span style="color: #94E2D5;">=</span><span style="color: #A6E3A1;">&quot;</span><span>$HOME</span><span style="color: #A6E3A1;">/Android/Sdk&quot;</span><span style="color: #9399B2;font-style: italic;">   # persist in your shell config</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># 6. SDK components (unprivileged; the `android` CLI replaces sdkmanager and</span></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;">#    handles licenses automatically):</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">android</span><span style="color: #A6E3A1;"> sdk install platforms/android-35 build-tools/36.0.0</span></span></code></pre>
+<blockquote>
+<p><strong>JDK version note.</strong> <code>just gui-android</code> runs gradle
+(<code>android/build.gradle.kts</code>, AGP 9.5.3, which needs Gradle 9.6.0 or newer),
+which fails under JDK 26+ with <code>BUG! exception in phase 'semantic analysis' … Unsupported class file major version 70</code>. The recipe therefore auto-selects a
+compatible JDK when <code>JAVA_HOME</code> is unset — preferring JDK 21 (LTS), then 25,
+then 17 under <code>/usr/lib/jvm</code> — and falls back to the default <code>java</code> with a
+warning. Set <code>JAVA_HOME</code> yourself if your JDK lives elsewhere (Nix, sdkman, …).</p>
+</blockquote>
+<p>If <code>ANDROID_HOME</code> is set in the shell config, the build scripts pick everything
+up automatically; there is no privileged step anywhere in the day-to-day
+workflow.</p>
+<h4 id="building">Building
+<a class="zola-anchor" href="#building" aria-label="Anchor link for: building">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h4>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> android-check</span><span style="color: #9399B2;font-style: italic;">                        # dry run: verify prerequisites, print what would run</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> android-binaries</span><span style="color: #9399B2;font-style: italic;">                     # build aarch64 (arm64-v8a)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> android-binaries -- --emulator</span><span style="color: #9399B2;font-style: italic;">       # also build x86_64 for the emulator</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> package-deb-termux</span><span style="color: #9399B2;font-style: italic;">                   # package target/android/arm64-v8a into the Termux .deb (no rebuild)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> gui-android</span><span style="color: #9399B2;font-style: italic;">                          # cargo-ndk builds the choreo-gui cdylib into android/app/src/main/jniLibs, then Gradle packages a debug APK</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> gui-android bundleRelease</span><span style="color: #9399B2;font-style: italic;">            # the same, ending in the release AAB Google Play needs (the argument is the Gradle task)</span></span></code></pre>
+<p>Deploying the suite binaries to a Termux device:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># Option 1 — the .deb (built by `just package-deb-termux`; what the release</span></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># page ships). Push it, then install inside the Termux shell:</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">adb</span><span style="color: #A6E3A1;"> push dist/choreographr-termux_</span><span>*</span><span style="color: #A6E3A1;">.deb /sdcard/choreo/</span></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># inside the Termux shell (adb cannot write Termux&#39;s private app dir):</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">pkg</span><span style="color: #A6E3A1;"> install /sdcard/choreo/choreographr-termux_</span><span>*</span><span style="color: #A6E3A1;">.deb</span><span style="color: #9399B2;font-style: italic;">   # binaries land in $PREFIX/bin</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># Option 2 — the raw tarball fallback:</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">adb</span><span style="color: #A6E3A1;"> push target/android/arm64-v8a/</span><span>*</span><span style="color: #A6E3A1;"> /sdcard/choreo/</span></span>
+<span class="giallo-l"><span style="color: #9399B2;font-style: italic;"># then inside the Termux shell (adb cannot write Termux&#39;s private app dir):</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">cp</span><span style="color: #A6E3A1;"> /sdcard/choreo/</span><span>* $PREFIX</span><span style="color: #A6E3A1;">/bin/</span><span style="color: #9399B2;"> &amp;&amp;</span><span style="color: #89B4FA;font-style: italic;"> chmod</span><span style="color: #A6E3A1;"> +x</span><span style="color: #F5C2E7;"> \</span></span>
+<span class="giallo-l"><span>  $PREFIX</span><span style="color: #A6E3A1;">/bin/choreographr</span><span> $PREFIX</span><span style="color: #A6E3A1;">/bin/choreo-tui</span></span></code></pre><h3 id="supply-chain-security">Supply-chain security
+<a class="zola-anchor" href="#supply-chain-security" aria-label="Anchor link for: supply-chain-security">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>The workspace depends on <code>arrayref</code> (pinned at <code>0.3.9</code>) transitively — through
+<code>tiny-skia</code> → <code>usvg</code>/<code>resvg</code> for SVG rendering in the daemon and TUI, and
+<code>blake2b_simd</code> → <code>subxt</code> (blockchain feature). On 2026-08-20 the <code>arrayref</code>
+maintainer's crates.io account was compromised and <code>arrayref@0.3.10</code> was
+republished with a dependency on payload-downloading build scripts
+(RUSTSEC-2026-0260,
+<a rel="noopener external" target="_blank" href="https://blog.rust-lang.org/2026/08/20/supply-chain-attack-on-arrayref/">Rust blog</a>);
+it was live for ~86 minutes before deletion. The defenses below make that class
+of attack fail loudly instead of landing silently:</p>
+<ul>
+<li><strong>Committed <code>Cargo.lock</code></strong> with package checksums is the first line: builds
+resolve exactly what the lockfile pins. <code>just test-all</code>, <code>just clippy</code>, and
+<code>scripts/release.sh</code> all pass <code>--locked</code>, so the committed lockfile is
+authoritative and a silent regeneration fails instead of re-resolving against
+the live registry.</li>
+<li><strong><code>deny.toml</code></strong> (enforced by <code>cargo-deny</code> via <code>just check-supply-chain</code>)
+hard-bans every version from the 2026-08-20 attack (<code>arrayref@0.3.10</code>,
+<code>internment@0.8.7</code>, <code>append-only-vec@0.1.9</code>, and the six deleted payload
+crates <code>proc-macro1</code>/<code>proc-macro-en</code>/<code>aovine</code>/<code>arone</code>/<code>aronenao</code>/<code>tinymember</code>
+by name), fails on any RustSec vulnerability or "malicious" advisory, and
+restricts all sources to crates.io.</li>
+<li><strong><code>scripts/check-supply-chain.sh</code></strong> runs three layers: a scan of the local
+<code>~/.cargo/registry</code> cache for the deleted malicious <code>.crate</code> files (the Rust
+blog's own remediation <code>find</code> — neither cargo-deny nor cargo-audit can see
+idle cache files), then <code>cargo-deny</code> (preferred) or, as a fallback,
+<code>cargo-audit</code> plus a literal lockfile scan. It is a release guard: the release
+workflow runs it before publishing, and <code>just check-supply-chain</code> runs it
+locally.</li>
+</ul>
+<p>RustSec advisories for the attack (<code>RUSTSEC-2026-0260</code> and friends) are in the
+advisory database cargo-deny/cargo-audit fetch automatically, so any future
+introduction of a flagged crate also fails the gate. For the strongest — and
+heaviest — hardening, <code>cargo vendor</code> plus a <code>[source]</code> replacement in
+<code>.cargo/config.toml</code> would make builds bit-for-bit reproducible from a
+checked-in dependency snapshot; it is intentionally not enabled (repo size).</p>
+<h2 id="packaging-releases">Packaging &amp; releases
+<a class="zola-anchor" href="#packaging-releases" aria-label="Anchor link for: packaging-releases">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Release tooling lives in
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/tree/master/scripts"><code>scripts/</code></a>
+and the packaging assets it consumes in
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/tree/master/packaging"><code>packaging/</code></a>
+— see
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/blob/master/packaging/README.md"><code>packaging/README.md</code></a>
+for the per-asset breakdown. The end-to-end runbook for cutting a release
+(crates.io publish, the build hosts, GitHub release, Homebrew/AUR/choreographr.com
+updates) is
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/blob/master/RELEASE.md"><code>RELEASE.md</code></a>.
+The one-command flow is:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> release</span><span style="color: #9399B2;font-style: italic;">                # dry-run: build, tarball, SHA256SUMS, .deb/.rpm (never uploads)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> release-upload</span><span style="color: #9399B2;font-style: italic;">         # also run `gh release create`</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> release-allow-dirty</span><span style="color: #9399B2;font-style: italic;">    # dry-run from a dirty tree (staged-but-uncommitted changes)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> release-tap</span><span style="color: #9399B2;font-style: italic;">            # dry-run: bump the Homebrew tap formula from dist/ (never pushes)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> release-tap -- --push</span><span style="color: #9399B2;font-style: italic;">  # commit + push the tap bump to choreographr/homebrew-choreographr</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> smoke-test</span><span style="color: #9399B2;font-style: italic;">             # validate the tarball `just release` just built</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> package-deb / package-rpm</span><span style="color: #9399B2;font-style: italic;">   # rebuild only the .deb / .rpm from existing artifacts</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">just</span><span style="color: #A6E3A1;"> install</span><span style="color: #9399B2;font-style: italic;">                # run the pinned-version installer locally (not via curl|sh)</span></span></code></pre>
+<p>Equivalently, invoke the scripts directly:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">scripts/release.sh</span><span style="color: #9399B2;font-style: italic;">                 # dry-run: build, tarball, SHA256SUMS, .deb/.rpm</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">scripts/release.sh</span><span style="color: #A6E3A1;"> --upload</span><span style="color: #9399B2;font-style: italic;">        # also run `gh release create` (never uploads by default)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">scripts/update-homebrew-tap.sh</span><span style="color: #9399B2;font-style: italic;">     # dry-run: bump the tap formula (never pushes)</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">scripts/update-homebrew-tap.sh</span><span style="color: #A6E3A1;"> --push</span><span style="color: #9399B2;font-style: italic;">   # commit + push to choreographr/homebrew-choreographr</span></span>
+<span class="giallo-l"><span style="color: #89B4FA;font-style: italic;">scripts/smoke-test.sh</span><span style="color: #A6E3A1;"> dist/choreographr-</span><span style="color: #94E2D5;">&lt;</span><span style="color: #A6E3A1;">versio</span><span>n</span><span style="color: #94E2D5;">&gt;</span><span style="color: #A6E3A1;">-x86_64-unknown-linux-gnu.tar.gz</span></span></code></pre>
+<p>Prebuilt installs (no Rust toolchain needed) use <code>scripts/install.sh</code>, which
+pins the version and verifies a SHA-256 checksum before extracting the shipped
+binaries (<code>choreographr choreo-tui</code> — <code>choreo-mcp</code> is a library-only crate and
+ships no binary; the <code>choreo-im</code>/<code>choreo-acp</code> bridges are feature-gated and
+source-build only). On Linux it also checks that the host's GNU libc is &gt;= 2.28
+and errors on hosts without GNU libc (musl-based systems). The systemd unit /
+launchd agent is installed but <strong>never auto-enabled</strong> — the daemon is a user
+service and starting it is an explicit choice (<code>systemctl --user enable --now choreographr</code>).</p>
 
       
     </article>

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="UTF-8">
+  <!-- color-scheme hint: lets the browser paint the dark canvas background
+       as soon as the head is parsed, before ANY CSS has been applied.
+       This is the one thing that closes the residual flash on Firefox/Zen,
+       which paints its default (white) canvas frame during navigation,
+       unlike Chromium which defers first paint until the inline CSS exists. -->
+  <meta name="color-scheme" content="dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roadmap — Choreographr</title>
+  <meta name="description" content="Planned functionality for Choreographr — extensions, stored VM programs, cron, sandboxing, context management, worktrees, and looping.">
+  <meta name="theme-color" content="#06080b">
+
+  
+  <!-- Canonical: every page (incl. trailing-slash and /index.html variants)
+       resolves to one authoritative URL, which also matches the sitemap. -->
+  <link rel="canonical" href="https://choreographr.com/agent/docs/roadmap/">
+  
+
+  <!-- Open Graph / social sharing. og:title / og:description are overridden
+       per template so they always match the <title> and meta description. -->
+  <meta property="og:site_name" content="Choreographr">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Roadmap — Choreographr">
+  <meta property="og:description" content="Planned functionality for Choreographr — extensions, stored VM programs, cron, sandboxing, context management, worktrees, and looping.">
+  <meta property="og:url" content="https://choreographr.com/agent/docs/roadmap/">
+  
+  <meta property="og:image" content="https://choreographr.com/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  <meta name="twitter:image" content="https://choreographr.com/og-image.png">
+  <meta name="twitter:image:alt" content="Choreographr — your all-purpose AI agent, written in Rust">
+  
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Critical inline CSS: paint the dark theme immediately, before
+       main.css (or the webfont stylesheet) finishes loading, so the
+       page never flashes white on navigation. -->
+  <style>
+    html { background-color: #06080b; color-scheme: dark; }
+    body { background-color: #06080b; color: #d3dae3; }
+  </style>
+
+  <!-- Self-hosted fonts (same-origin): preload the two variable woff2
+       files so they're available at first paint — no visible swap. -->
+  <link rel="preload" href="https://choreographr.com/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="https://choreographr.com/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Icons. The SVG is primary; the PNGs cover browsers and platforms that
+       will not use an SVG favicon (older Safari, some Android shells) and the
+       iOS home screen, which would otherwise scale a page screenshot.
+       Regenerate the whole set with ./scripts/generate-icons.py -->
+  <link rel="icon" type="image/svg+xml" href="https://choreographr.com/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="https://choreographr.com/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
+  <link rel="manifest" href="https://choreographr.com/manifest.json">
+
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
+
+  <!-- Firefox/Zen can paint a frame before this stylesheet has been
+       applied if a layout flush happens while it loads (Bugzilla
+       1459305) — unlike Chromium, which blocks the parser on the
+       <link>. This synchronous script is the standard workaround: it
+       cannot execute until main.css is ready, and while it is pending
+       the <body> has not been parsed, so nothing unstyled can paint.
+       Result: same first-paint behaviour as Chromium, no FOUC. -->
+  <script>
+    // No-op: exists only to hold first paint until main.css is applied.
+  </script>
+
+  
+  <link rel="alternate" type="application/atom+xml" title="Choreographr Blog" href="https://choreographr.com/atom.xml">
+  
+
+  
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://choreographr.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Agent docs", "item": "https://choreographr.com/agent/docs/" },
+    { "@type": "ListItem", "position": 3, "name": "Roadmap" }
+  ]
+}
+</script>
+
+
+
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-40 w-full border-b border-night-700 bg-night-950/90 backdrop-blur">
+  <nav class="navbar mx-auto max-w-7xl px-4 sm:px-6">
+    <div class="navbar-start w-auto flex-none">
+      <div class="dropdown lg:hidden">
+        <div tabindex="0" role="button" class="btn btn-ghost btn-square" aria-label="Menu">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </div>
+        <ul tabindex="0" class="dropdown-content menu bg-night-900 border border-night-700 rounded-box z-50 mt-3 w-52 p-2 shadow-2xl">
+          
+          <li>
+            <a href="/agent/"  class="text-brand-500">
+              AI Agent
+            </a>
+          </li>
+          
+          <li>
+            <a href="/content/"  class="">
+              Content Blockchain
+            </a>
+          </li>
+          
+          <li>
+            <a href="/chor/"  class="">
+              CHOR
+            </a>
+          </li>
+          
+          <li>
+            <a href="/blog/"  class="">
+              Blog
+            </a>
+          </li>
+          
+          <li>
+            <a href="https://github.com/choreographr" target="_blank" rel="noopener" class="">
+              GitHub<span class="text-night-400 text-xs">↗</span>
+            </a>
+          </li>
+          
+          <li>
+            <a href="https://t.me/choreographr" target="_blank" rel="noopener" class="">
+              Telegram<span class="text-night-400 text-xs">↗</span>
+            </a>
+          </li>
+          
+        </ul>
+      </div>
+      <a href="/" class="font-mono text-lg font-bold tracking-tight select-none">
+        <span class="text-brand-500">choreo</span><span class="text-night-50">graphr</span>&ensp;<span class="text-brand-500">&gt;</span><span class="text-night-50">_</span>
+      </a>
+    </div>
+    <div class="navbar-end w-auto flex-1 hidden lg:flex">
+      <ul class="menu menu-horizontal px-1 gap-0.5 text-sm whitespace-nowrap flex-nowrap">
+        
+        <li>
+          <a href="/agent/"
+             
+             class="text-brand-500 font-semibold">
+            AI Agent
+          </a>
+        </li>
+        
+        <li>
+          <a href="/content/"
+             
+             class="text-night-200 hover:text-night-50">
+            Content Blockchain
+          </a>
+        </li>
+        
+        <li>
+          <a href="/chor/"
+             
+             class="text-night-200 hover:text-night-50">
+            CHOR
+          </a>
+        </li>
+        
+        <li>
+          <a href="/blog/"
+             
+             class="text-night-200 hover:text-night-50">
+            Blog
+          </a>
+        </li>
+        
+        <li>
+          <a href="https://github.com/choreographr"
+             target="_blank" rel="noopener"
+             class="">
+            GitHub<span class="text-night-400 text-xs">↗</span>
+          </a>
+        </li>
+        
+        <li>
+          <a href="https://t.me/choreographr"
+             target="_blank" rel="noopener"
+             class="">
+            Telegram<span class="text-night-400 text-xs">↗</span>
+          </a>
+        </li>
+        
+      </ul>
+    </div>
+  </nav>
+</header>
+
+
+  <main class="flex-1 relative">
+    
+    
+      
+    
+    
+      
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 pt-5">
+        
+
+
+
+
+<nav aria-label="Breadcrumb" class="font-mono text-sm text-night-400">
+  <span class="flex flex-wrap items-center">
+    <a href="/" class="hover:text-brand-400">home</a>
+    
+    
+      
+    
+      
+        
+        
+        <span class="text-night-600">/</span>
+        
+        <a href="/agent/" class="hover:text-brand-400">agent</a>
+        
+      
+    
+      
+        
+        
+        <span class="text-night-600">/</span>
+        
+        <a href="/agent/docs/" class="hover:text-brand-400">docs</a>
+        
+      
+    
+      
+        
+        
+        <span class="text-night-600">/</span>
+        
+        <span class="text-night-200 font-medium">roadmap</span>
+        
+      
+    
+      
+    
+  </span>
+</nav>
+
+      </div>
+      
+    
+    
+
+<div class="mx-auto max-w-7xl px-4 sm:px-6 py-8 lg:py-12">
+  <div class="flex flex-col lg:flex-row gap-10">
+    <aside class="lg:w-60 shrink-0">
+      <div class="lg:sticky lg:top-24">
+        
+
+
+
+<nav class="w-full">
+  <p class="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-night-400">Agent docs</p>
+  <ul class="menu menu-sm w-full p-0 gap-0.5">
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/installation/"
+         class="text-night-200 hover:text-night-50">
+        Installation
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/quick-start/"
+         class="text-night-200 hover:text-night-50">
+        Quick start
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/configuration/"
+         class="text-night-200 hover:text-night-50">
+        Configuration
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/accounts-and-providers/"
+         class="text-night-200 hover:text-night-50">
+        Accounts &amp; providers
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/slash-commands/"
+         class="text-night-200 hover:text-night-50">
+        Slash commands
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/terminal/"
+         class="text-night-200 hover:text-night-50">
+        Terminal client
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/concepts/"
+         class="text-night-200 hover:text-night-50">
+        Concepts
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/"
+         class="text-night-200 hover:text-night-50">
+        Tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/core/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Core tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/git/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Git tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/shell/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Shell tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/databases/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Database tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/x/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        X (Twitter) tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/blockchain/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Blockchain tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/image/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Image generation &amp; editing
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/diagnostics/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Diagnostic tools
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/riscv/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        RISC-V VM tool
+      </a>
+    </li>
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/why-rust/"
+         class="text-night-200 hover:text-night-50">
+        Why Rust?
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/architecture/"
+         class="text-night-200 hover:text-night-50">
+        Architecture
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/security/"
+         class="text-night-200 hover:text-night-50">
+        Security
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/monitoring/"
+         class="text-night-200 hover:text-night-50">
+        Monitoring
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/testing/"
+         class="text-night-200 hover:text-night-50">
+        Testing &amp; development
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/troubleshooting/"
+         class="text-night-200 hover:text-night-50">
+        Troubleshooting
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/faq/"
+         class="text-night-200 hover:text-night-50">
+        FAQ
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="bg-night-700 text-night-50 font-semibold">
+        Roadmap
+      </a>
+    </li>
+    
+    
+  </ul>
+</nav>
+
+      </div>
+    </aside>
+    <article class="prose min-w-0 flex-1 max-w-3xl">
+      <h1>Roadmap</h1>
+      <div class="text-sm text-night-400 font-mono mb-6">
+        /agent/docs/roadmap/
+      </div>
+      <p>Planned functionality for Choreographr. These features are not implemented unless
+noted otherwise.</p>
+<h2 id="extensions">Extensions
+<a class="zola-anchor" href="#extensions" aria-label="Anchor link for: extensions">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Extensions communicate with the Choreographr server via a local socket. They
+will be able to hook into the operation of the server, for example to expose new
+tool calls — similar to MCP (which is also supported). There will be blockchain
+extensions that enable reading and writing to EVM, Solana, and Polkadot
+blockchains.</p>
+<h2 id="stored-vm-programs">Stored VM programs
+<a class="zola-anchor" href="#stored-vm-programs" aria-label="Anchor link for: stored-vm-programs">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Once the tool call ABI has stabilized, it will be possible for compiled Rust
+programs to be stored and executed when necessary.</p>
+<h2 id="cron">Cron
+<a class="zola-anchor" href="#cron" aria-label="Anchor link for: cron">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Programs will be able to run automatically at designated times.</p>
+<h2 id="sandboxing">Sandboxing
+<a class="zola-anchor" href="#sandboxing" aria-label="Anchor link for: sandboxing">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>While the VM itself is a perfect sandbox, tools are executed outside of this
+sandbox — for example, if the shell tool is enabled. An OS-level sandbox will be
+required.</p>
+<p>On Linux, <a rel="noopener external" target="_blank" href="https://landlock.io/">Landlock</a> will be used. On macOS,
+<a rel="noopener external" target="_blank" href="https://theapplewiki.com/wiki/Dev:Seatbelt">Seatbelt</a>. Windows does not have a
+good solution for this yet.</p>
+<h2 id="advanced-context-management">Advanced Context Management
+<a class="zola-anchor" href="#advanced-context-management" aria-label="Anchor link for: advanced-context-management">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The session context needs to be divided between permanent and temporary
+context. Permanent context should be append-only (except when undoing), which
+ensures the maximum cache hit rate.</p>
+<p>Currently, as with most AI agents, if the LLM wants to see a file it issues the
+<code>read_file</code> tool. This adds the file permanently into the session context. A
+better solution is to have an <code>add_to_context</code> tool with the option to add it to
+the permanent or temporary context. If it is added to the temporary context it
+can be removed later by a <code>remove_from_context</code> tool.</p>
+<h2 id="git-worktree-support">Git Worktree Support
+<a class="zola-anchor" href="#git-worktree-support" aria-label="Anchor link for: git-worktree-support">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p><strong>Status: planned — not yet implemented.</strong> Subsessions currently run in series
+in the shared working tree (see
+<a rel="noopener external" target="_blank" href="https://github.com/choreographr/choreographr/blob/master/AGENTS.md">AGENTS.md → Task Execution</a>);
+the design below is what is intended to be built on top of that.</p>
+<p>To get the most out of subsessions, they need to run in parallel on the same
+codebase. The problem is that they will interfere with each other's work. The
+solution is for each subsession to work on its own branch in its own directory.
+This is where <a rel="noopener external" target="_blank" href="https://git-scm.com/docs/git-worktree">Git Worktrees</a> come in.
+Once a subsession has finished committing in its own branch, the parent session
+can merge it into its own branch. Any merge conflicts can be resolved by the LLM.</p>
+<p>The problem with worktrees is that programming languages such as Rust can have
+many gigabytes of build artifacts. If each worktree has to regenerate these it
+consumes CPU bandwidth, I/O bandwidth, storage space and is generally very slow.
+Copying the artifacts from the parent's tree reduces the CPU bandwidth, but is
+still a big problem.</p>
+<p>The solution is to use CoW filesystems such as
+<a rel="noopener external" target="_blank" href="https://en.wikipedia.org/wiki/Btrfs">BTRFS</a> so the file is only copied if it is
+re-generated by the subsession.</p>
+<h2 id="looping">Looping
+<a class="zola-anchor" href="#looping" aria-label="Anchor link for: looping">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>A common scenario in agentic coding is to manually "loop" over the codebase
+changes until a certain goal is met. For example, after a new feature has been
+implemented a new session can be prompted to check the changes for bugs,
+potential refactorings, optimizations, security issues. The LLM will then make
+some recommendations. It will then be prompted to implement these. Once this is
+complete a new session is created to do it again. This process repeats until the
+LLM says it is ready, or only complains about very minor issues.</p>
+<p>Choreographr will have an option to automate this process, so it can be left
+alone to complete the whole process without interaction.</p>
+
+      
+    </article>
+  </div>
+</div>
+
+
+  </main>
+
+  <footer class="border-t border-night-700 bg-night-900">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 py-12">
+    <div class="grid gap-10 md:grid-cols-3">
+      <div>
+        <div class="font-mono text-lg font-bold tracking-tight">
+          <span class="text-brand-500">choreo</span><span class="text-night-50">graphr</span>&ensp;<span class="text-brand-500">&gt;</span><span class="text-night-50">_</span>
+        </div>
+        <p class="mt-3 text-sm text-night-300 max-w-xs">
+          An all-purpose, extensible AI agent written in Rust. Runs locally or in the cloud. Open source under Apache-2.0.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-night-50 uppercase tracking-wider mb-3">Explore</h3>
+        <ul class="space-y-2 text-sm text-night-300">
+          <li><a href="https://choreographr.com/agent/docs" class="hover:text-brand-400">Agent docs</a></li>
+          <li><a href="https://choreographr.com/content" class="hover:text-brand-400">Content</a></li>
+          <li><a href="https://choreographr.com/jonathan" class="hover:text-brand-400">About</a></li>
+          <li><a href="https://choreographr.com/search" class="hover:text-brand-400">Search</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-night-50 uppercase tracking-wider mb-3">Community</h3>
+        <ul class="space-y-2 text-sm text-night-300">
+          <li><a href="https://github.com/choreographr" target="_blank" rel="noopener" class="hover:text-brand-400">GitHub</a></li>
+          <li><a href="https://t.me/choreographr" target="_blank" rel="noopener" class="hover:text-brand-400">Telegram</a></li>
+          <li><a href="https://choreographr.com/atom.xml" class="hover:text-brand-400">RSS Feed</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mt-10 border-t border-night-700 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs text-night-400">
+      <p>© 2026 Jonathan Brown. Released under the Apache-2.0 license.</p>
+      <p class="font-mono">100% Rust · created by <a href="https://x.com/choreographr_jb" target="_blank" rel="noopener" class="text-night-300 hover:text-brand-400">choreographr_jb</a></p>
+    </div>
+  </div>
+</footer>
+
+
+  
+
+  <script>
+    // Click-to-copy buttons for every code block. Wraps each <pre> in a
+    // .code-block container and adds a corner button that copies the block's
+    // text via the async Clipboard API, with an execCommand fallback for
+    // non-secure contexts. The button sits OUTSIDE the <pre> so it stays in
+    // the corner while horizontally-overflowing code scrolls inside the block.
+    (function () {
+      var COPY_ICON =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      var CHECK_ICON =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+        document.body.removeChild(ta);
+      }
+
+      document.querySelectorAll('pre').forEach(function (pre) {
+        // Skip daisyUI terminal mockups (mockup-code): every line is its
+        // own <pre>, so per-line copy buttons would be noise. Real code
+        // blocks are a single <pre> that is not inside a .mockup-code.
+        if (pre.closest('.mockup-code')) return;
+
+        // Idempotent: don't re-wrap if the script runs more than once.
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block')) return;
+
+        var wrap = document.createElement('div');
+        wrap.className = 'code-block';
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy';
+        btn.setAttribute('aria-label', 'Copy code to clipboard');
+        btn.innerHTML = COPY_ICON;
+        wrap.appendChild(btn);
+
+        btn.addEventListener('click', function () {
+          var text = pre.innerText;
+          var done = function () {
+            btn.classList.add('copied');
+            btn.innerHTML = CHECK_ICON;
+            btn.setAttribute('aria-label', 'Copied');
+            setTimeout(function () {
+              btn.classList.remove('copied');
+              btn.innerHTML = COPY_ICON;
+              btn.setAttribute('aria-label', 'Copy code to clipboard');
+            }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+          } else {
+            fallbackCopy(text);
+            done();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

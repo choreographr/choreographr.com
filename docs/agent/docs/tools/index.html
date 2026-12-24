@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -383,6 +383,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -441,6 +448,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -469,6 +484,9 @@ Substrate/Polkadot read-only queries.</li>
 (text-to-image) and <code>edit_image</code> (image-to-image).</li>
 <li><strong><a href="https://choreographr.com/agent/docs/tools/diagnostics/">Diagnostic tools</a></strong> — <code>session_inspect</code>.</li>
 <li><strong><a href="https://choreographr.com/agent/docs/tools/riscv/">RISC-V VM tool</a></strong> — <code>run_riscv</code>.</li>
+<li><strong><a href="https://choreographr.com/agent/docs/tools/content/">Coordination Platform tools</a></strong> — publish and
+retract items, revisions, profiles, and account pins on the Choreographr
+Coordination Platform.</li>
 </ul>
 <h2 id="how-tools-work">How tools work
 <a class="zola-anchor" href="#how-tools-work" aria-label="Anchor link for: how-tools-work">
@@ -524,6 +542,7 @@ always has access to all tools.</p>
 <tr><td><code>debug</code></td><td>Read-only diagnostics and request dry-runs (<code>session_inspect</code>)</td><td>—</td></tr>
 <tr><td><code>mcp/&lt;slug&gt;</code></td><td>Tools exposed by a configured MCP server (one group per server)</td><td>—</td></tr>
 <tr><td><code>blockchain</code></td><td>EVM and Substrate/Polkadot blockchain queries (alloy/subxt)</td><td>—</td></tr>
+<tr><td><code>content</code></td><td>Choreographr Coordination Platform registry (publish/retract items, revisions, profiles, account pins)</td><td>—</td></tr>
 </tbody></table>
 <blockquote>
 <p>The <code>image</code> group holds <code>generate_image</code> and <code>edit_image</code> — both need an
@@ -534,7 +553,10 @@ other group. The
 <code>blockchain</code> group exists only when the daemon is built with the
 <code>blockchain</code> cargo feature (the release binaries enable it). The tools live
 in the <code>choreo-blockchain</code> crate, which also owns the tokio sidecar runtime
-the alloy/subxt clients run on.</p>
+the alloy/subxt clients run on. The <code>content</code> group likewise exists only
+when the daemon is built with the <code>content</code> cargo feature
+(<code>--features content</code>, off by default), and its tools live in the
+<code>choreo-content</code> crate.</p>
 </blockquote>
 <h2 id="mcp-servers">MCP servers
 <a class="zola-anchor" href="#mcp-servers" aria-label="Anchor link for: mcp-servers">
@@ -543,15 +565,43 @@ the alloy/subxt clients run on.</p>
 </h2>
 <p>Choreographr is an <strong>MCP (Model Context Protocol) client</strong>, built on the
 official <a rel="noopener external" target="_blank" href="https://crates.io/crates/rmcp"><code>rmcp</code></a> SDK. Each server's tools are
-exposed under an <code>mcp/&lt;slug&gt;</code> group — activate one with <code>load_tools</code> (MCP
-support is compiled into the default release binaries).</p>
+exposed under an <code>mcp/&lt;slug&gt;</code> group — activate one with <code>load_tools</code> (the <code>mcp</code>
+cargo feature is on by default; an embedder opts out with
+<code>default-features = false</code>). A running daemon connects the enabled servers at
+startup and registers their tools. A server that changes its tool list
+refreshes the daemon's catalogue live, with no restart. Activate a server's
+tools with <code>load_tools ["mcp/&lt;slug&gt;"]</code>.</p>
+<h3 id="configuration-tiers">Configuration tiers
+<a class="zola-anchor" href="#configuration-tiers" aria-label="Anchor link for: configuration-tiers">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
 <p>Servers are configured in two tiers:</p>
 <ul>
-<li><strong>Daemon tier</strong> — <code>mcp.json</code> in the config directory, visible to every session.</li>
-<li><strong>Project tier</strong> — a <code>.mcp.json</code> at the project root (found by walking up from
-a session's working directory). Its servers are <strong>gated behind trust</strong>: they are
-read but never spawned until you run <code>/mcp trust</code>.</li>
+<li><strong>Daemon tier</strong> — <code>$XDG_CONFIG_HOME/choreographr/mcp.json</code>. Visible to every
+session and trusted unconditionally (you wrote it); the daemon connects its
+shared servers at startup and registers their tools.</li>
+<li><strong>Project tier</strong> — a <code>.mcp.json</code> at the project root, found by walking up
+from a session's working directory to the git root (the first <code>.mcp.json</code>
+wins). Visible only to that session's project: a session sees the daemon-tier
+servers plus its own project's, and a project server of the same slug
+replaces the daemon-tier one for that session — but only while it actually
+connects (a project entry that fails to connect leaves the daemon-tier server
+in place, and an untrusted project never suppresses a daemon-tier
+<code>shared = false</code> server). There is no project tier without a working
+directory.</li>
 </ul>
+<p>A project's <code>.mcp.json</code> travels with a checkout you may not have written, so
+its servers — and any <code>${VAR}</code> expansion they request — are <strong>gated behind
+trust</strong>: the file is read so <code>/mcp</code> can report what is ignored, but never
+spawned or expanded until you trust the root with <code>/mcp trust</code>. Trust is
+whole-project, keyed on the exact project root, and stored in
+<code>$XDG_CONFIG_HOME/choreographr/trust.toml</code>.</p>
+<h3 id="server-entries">Server entries
+<a class="zola-anchor" href="#server-entries" aria-label="Anchor link for: server-entries">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
 <p>Each entry is a named server under <code>mcpServers</code>. A stdio server sets <code>command</code>
 (plus optional <code>args</code>/<code>env</code>/<code>cwd</code>); a remote server sets <code>url</code> (plus optional
 <code>headers</code>), using the <strong>Streamable HTTP</strong> transport:</p>
@@ -561,14 +611,48 @@ read but never spawned until you run <code>/mcp trust</code>.</li>
 <span class="giallo-l"><span style="color: #9399B2;">    &quot;</span><span style="color: #89B4FA;">remote</span><span style="color: #9399B2;">&quot;: { &quot;</span><span style="color: #89B4FA;">url</span><span style="color: #9399B2;">&quot;:</span><span style="color: #A6E3A1;"> &quot;https://example.com/mcp&quot;</span><span style="color: #9399B2;">, &quot;</span><span style="color: #89B4FA;">headers</span><span style="color: #9399B2;">&quot;: { &quot;</span><span style="color: #89B4FA;">Authorization</span><span style="color: #9399B2;">&quot;:</span><span style="color: #A6E3A1;"> &quot;Bearer ${TOKEN}&quot;</span><span style="color: #9399B2;"> } }</span></span>
 <span class="giallo-l"><span style="color: #9399B2;">  }</span></span>
 <span class="giallo-l"><span style="color: #9399B2;">}</span></span></code></pre>
-<p>Manage them with the <code>choreographr mcp</code> CLI (<code>list</code>, <code>add</code>, <code>remove</code>,
-<code>reconnect</code>, <code>reload</code>) or the in-TUI <code>/mcp</code> commands (see
-<a href="https://choreographr.com/agent/docs/slash-commands/#mcp-servers">Slash commands</a>). A server that
-changes its tool list refreshes the daemon's catalogue live, with no restart.
-Activate a server's tools with <code>load_tools ["mcp/&lt;slug&gt;"]</code>.</p>
-<p>A server that needs credentials takes a static token in <code>headers</code>, or an
-interactive OAuth sign-in. Declare the latter with an <code>oauth</code> block — all fields
-optional:</p>
+<p>The per-server keys (all optional except <code>command</code>/<code>url</code>) are:</p>
+<ul>
+<li><code>enabled</code>, <code>transport</code> (<code>auto</code>/<code>stdio</code>/<code>http</code>), and <code>protocol</code>
+(<code>auto</code>/<code>legacy</code>/<code>modern</code>);</li>
+<li><code>timeout</code> (seconds) and <code>maxConcurrentCalls</code>;</li>
+<li><code>maxRestarts</code> — consecutive transport-rebuild attempts before the server is
+left alone until its next call; <code>0</code> disables automatic reconnect;</li>
+<li><code>disabledTools</code> — tool names to hide;</li>
+<li><code>shared</code> — default <code>true</code>; <code>false</code> gives a stateful server a private
+connection per session that uses it instead of one pooled connection;</li>
+<li><code>cwd</code> (stdio servers only; a leading <code>~</code> is expanded).</li>
+</ul>
+<p><code>${VAR}</code> references in <code>env</code>/<code>headers</code> values are expanded from the
+environment (a project's values only when its root is trusted). A stdio server
+inherits the daemon's environment with the code-injection variables (<code>LD_*</code>,
+<code>DYLD_*</code>, <code>PYTHONPATH</code>, <code>PERL5LIB</code>, <code>RUBYLIB</code>) stripped — do not rely on the
+daemon's environment to carry secrets to a server; set what it needs via that
+server's <code>env</code>. Each stdio server's <code>stderr</code> is captured into a per-server log
+file (<code>mcp-&lt;slug&gt;.log</code> under the log/state directory, capped at 2 MiB, created
+owner-only on Unix).</p>
+<h3 id="authentication-and-oauth">Authentication and OAuth
+<a class="zola-anchor" href="#authentication-and-oauth" aria-label="Anchor link for: authentication-and-oauth">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h3>
+<p>A remote server that needs credentials uses a static token in <code>headers</code>:</p>
+<pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="json"><span class="giallo-l"><span style="color: #9399B2;">{</span></span>
+<span class="giallo-l"><span style="color: #9399B2;">  &quot;</span><span style="color: #89B4FA;">mcpServers</span><span style="color: #9399B2;">&quot;: {</span></span>
+<span class="giallo-l"><span style="color: #9399B2;">    &quot;</span><span style="color: #89B4FA;">docs</span><span style="color: #9399B2;">&quot;: {</span></span>
+<span class="giallo-l"><span style="color: #9399B2;">      &quot;</span><span style="color: #89B4FA;">url</span><span style="color: #9399B2;">&quot;:</span><span style="color: #A6E3A1;"> &quot;https://example.com/mcp&quot;</span><span style="color: #9399B2;">,</span></span>
+<span class="giallo-l"><span style="color: #9399B2;">      &quot;</span><span style="color: #89B4FA;">headers</span><span style="color: #9399B2;">&quot;: { &quot;</span><span style="color: #89B4FA;">Authorization</span><span style="color: #9399B2;">&quot;:</span><span style="color: #A6E3A1;"> &quot;Bearer ${DOCS_TOKEN}&quot;</span><span style="color: #9399B2;"> }</span></span>
+<span class="giallo-l"><span style="color: #9399B2;">    }</span></span>
+<span class="giallo-l"><span style="color: #9399B2;">  }</span></span>
+<span class="giallo-l"><span style="color: #9399B2;">}</span></span></code></pre>
+<p>A remote server that requires an interactive OAuth sign-in declares an <code>oauth</code>
+block — all fields optional: <code>clientId</code> for an authorization server with no
+dynamic client registration, <code>callbackPort</code>, <code>scopes</code>, <code>authorizationServer</code> to
+name the authorization server explicitly when it is not reachable through the
+resource's well-known paths, and <code>clientSecretEnv</code>, which names an
+<strong>environment variable</strong> holding a confidential client's secret — never a
+literal <code>clientSecret</code>, which a confidential client reads from the environment,
+not a repo-controlled config file:</p>
 <pre class="giallo" style="color: #CDD6F4; background-color: #1E1E2E;" ><code data-lang="json"><span class="giallo-l"><span style="color: #9399B2;">{</span></span>
 <span class="giallo-l"><span style="color: #9399B2;">  &quot;</span><span style="color: #89B4FA;">mcpServers</span><span style="color: #9399B2;">&quot;: {</span></span>
 <span class="giallo-l"><span style="color: #9399B2;">    &quot;</span><span style="color: #89B4FA;">shopify</span><span style="color: #9399B2;">&quot;: {</span></span>
@@ -633,6 +717,8 @@ the encrypted keystore — never from prompt context.</li>
         <li><a href="https://choreographr.com/agent/docs/tools/diagnostics/">Diagnostic tools</a></li>
         
         <li><a href="https://choreographr.com/agent/docs/tools/riscv/">RISC-V VM tool</a></li>
+        
+        <li><a href="https://choreographr.com/agent/docs/tools/content/">Coordination Platform tools</a></li>
         
       </ul>
       

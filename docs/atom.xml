@@ -5,8 +5,210 @@
     <link rel="self" type="application/atom+xml" href="https://choreographr.com/atom.xml"/>
     <link rel="alternate" type="text/html" href="https://choreographr.com/"/>
     <generator uri="https://www.getzola.org/">Zola</generator>
-    <updated>2026-08-13T00:00:00+00:00</updated>
+    <updated>2026-12-18T00:00:00+00:00</updated>
     <id>https://choreographr.com/atom.xml</id>
+    <entry xml:lang="en">
+        <title>Cryptography and AI</title>
+        <published>2026-12-18T00:00:00+00:00</published>
+        <updated>2026-12-18T00:00:00+00:00</updated>
+        
+        <author>
+          <name>Unknown</name>
+        </author>
+        
+        <link rel="alternate" type="text/html" href="https://choreographr.com/content/docs/cryptography/"/>
+        <id>https://choreographr.com/content/docs/cryptography/</id>
+        
+        <content type="html" xml:base="https://choreographr.com/content/docs/cryptography/">&lt;blockquote class=&quot;markdown-alert-note&quot;&gt;
+&lt;p&gt;This page is a snapshot, written on &lt;strong&gt;18 December 2026&lt;/strong&gt;. No CHOR-specific
+post-quantum cryptography is deployed today. The dates and proposals below are
+indications that depend on Polkadot and its wallet ecosystem, not promises.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Cryptography is how a chain decides who owns what. CHOR relies on the
+Polkadot SDK&#39;s defaults, so its path to stronger cryptography is mostly
+Polkadot&#39;s path. This page sets out the threats, what CHOR uses now, how
+Polkadot is responding, and what will reach CHOR — and what users will need to
+do.&lt;/p&gt;
+&lt;h2 id=&quot;two-threats-not-one&quot;&gt;Two threats, not one
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#two-threats-not-one&quot; aria-label=&quot;Anchor link for: two-threats-not-one&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h2&gt;
+&lt;p&gt;Advances in AI and in quantum computing are changing how the long-term security
+of current cryptography is assessed. They are different threats and should not
+be conflated.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Quantum computing.&lt;/strong&gt; A sufficiently capable quantum computer would run Shor&#39;s
+algorithm and recover private keys from every elliptic-curve scheme, which
+includes CHOR&#39;s account signatures and the relay chain&#39;s consensus keys. It
+would also break RSA, elliptic-curve VRFs and pairing-based schemes. Grover&#39;s
+algorithm weakens symmetric ciphers, though less dramatically. Separately,
+adversaries already record encrypted traffic to decrypt later once the
+capability exists — the &quot;harvest now, decrypt later&quot; problem, which applies to
+the transport layer (RPC, HTTPS) but not to signatures.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;AI-accelerated cryptanalysis.&lt;/strong&gt; Large language models and formal methods such
+as Lean are accelerating mathematical research, vulnerability finding, and the
+analysis of hard cryptographic assumptions. In November and December 2026,
+frontier AI companies disclosed results to the US government, after which the
+NSA, ONCD and CISA issued an advisory calling for an immediate acceleration of
+the transition to post-quantum cryptography. That advisory flags 256-bit
+elliptic curves — the class CHOR&#39;s sr25519 accounts belong to — and
+pairing-based cryptography, while leaving RSA and P-384/P-521 as stopgaps.
+NIST said it remains confident in the post-quantum standards (FIPS 203
+ML-KEM, 204 ML-DSA and 205 SLH-DSA).&lt;/p&gt;
+&lt;p&gt;The public assessment is that the recent advances are &lt;strong&gt;not an immediate and
+widespread threat&lt;/strong&gt;. Specific claims — that P-256 is &quot;broken&quot;, or that an
+&lt;code&gt;O(n¹ᐟ³)&lt;/code&gt; attack would leave 256-bit curves at about 85 bits — are
+&lt;strong&gt;unconfirmed speculation&lt;/strong&gt;. There is also no such thing as &quot;post-AI
+cryptography&quot;: what makes a scheme more AI-resistant is using fewer or hybrid
+hardness assumptions. Hash-based signatures have the fewest.&lt;/p&gt;
+&lt;h2 id=&quot;what-is-at-risk-on-a-chain&quot;&gt;What is at risk on a chain
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#what-is-at-risk-on-a-chain&quot; aria-label=&quot;Anchor link for: what-is-at-risk-on-a-chain&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h2&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Surface&lt;/th&gt;&lt;th&gt;Primitive&lt;/th&gt;&lt;th&gt;If it falls&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Account signatures&lt;/td&gt;&lt;td&gt;sr25519 (Ristretto255)&lt;/td&gt;&lt;td&gt;funds can be stolen&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Consensus signatures&lt;/td&gt;&lt;td&gt;SDK / relay-chain keys&lt;/td&gt;&lt;td&gt;finality can be forged&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Randomness&lt;/td&gt;&lt;td&gt;elliptic-curve VRFs&lt;/td&gt;&lt;td&gt;block production and sampling&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Bridges and light clients&lt;/td&gt;&lt;td&gt;BEEFY, XCM, Hyperbridge&lt;/td&gt;&lt;td&gt;cross-chain funds and proofs&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Transport&lt;/td&gt;&lt;td&gt;TLS (X25519)&lt;/td&gt;&lt;td&gt;RPC traffic recorded now, read later&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Hashes, content IDs&lt;/td&gt;&lt;td&gt;blake2-256&lt;/td&gt;&lt;td&gt;thought post-quantum-safe&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;h2 id=&quot;what-chor-uses-today&quot;&gt;What CHOR uses today
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#what-chor-uses-today&quot; aria-label=&quot;Anchor link for: what-chor-uses-today&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h2&gt;
+&lt;p&gt;CHOR accounts are &lt;strong&gt;sr25519&lt;/strong&gt; (Schnorrkel over Ristretto255), the Polkadot SDK
+default. The regenesis carries Acuity&#39;s accounts across under the &lt;strong&gt;same
+&lt;code&gt;AccountId32&lt;/code&gt;&lt;/strong&gt; and the &lt;strong&gt;same SS58 prefix&lt;/strong&gt;. Because an sr25519 account ID is
+its public key, preserving it preserves the address and everything keyed by
+it — balances, content ownership, profiles and reactions.&lt;/p&gt;
+&lt;p&gt;Balances map 1:1 from ACU to CHOR with &lt;strong&gt;no claim step&lt;/strong&gt;. A holder&#39;s existing
+seed phrase authorises their CHOR account. There is nothing to migrate.&lt;/p&gt;
+&lt;p&gt;Content identifiers are derived with blake2-256, a hash that is considered
+post-quantum-safe. Consensus uses the Polkadot SDK&#39;s own consensus keys: at
+P0 CHOR is a solo chain, and once it becomes a parachain (P1) its security
+comes from Polkadot&#39;s NPoS. Network transport is a separate layer.&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;At a glance&lt;/th&gt;&lt;th&gt;Today&lt;/th&gt;&lt;th&gt;Planned&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;Accounts&lt;/td&gt;&lt;td&gt;sr25519, same SS58 prefix&lt;/td&gt;&lt;td&gt;hybrid post-quantum key via runtime upgrade&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Consensus&lt;/td&gt;&lt;td&gt;Polkadot SDK / relay chain&lt;/td&gt;&lt;td&gt;follows Polkadot&#39;s upgrades&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Content IDs&lt;/td&gt;&lt;td&gt;blake2-256&lt;/td&gt;&lt;td&gt;unchanged&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Bridges&lt;/td&gt;&lt;td&gt;Hyperbridge / XCM&lt;/td&gt;&lt;td&gt;depends on both ends of each bridge&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Transport&lt;/td&gt;&lt;td&gt;TLS&lt;/td&gt;&lt;td&gt;hybrid key exchange where supported&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;h2 id=&quot;how-polkadot-is-adapting&quot;&gt;How Polkadot is adapting
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#how-polkadot-is-adapting&quot; aria-label=&quot;Anchor link for: how-polkadot-is-adapting&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h2&gt;
+&lt;p&gt;In June 2025 the Web3 Foundation published a post-quantum roadmap for Polkadot
+and JAM: ML-DSA (Dilithium) for validator signatures, Falcon/FN-DSA for
+accounts, a FRI-based proof to migrate accounts from an existing seed, a
+hash-based randomness beacon to replace VRFs, and post-quantum versions of
+ELVES, Sassafras and BEEFY. Hashes stay as they are.&lt;/p&gt;
+&lt;p&gt;In December 2026 Parity accelerated the transition. The target is to make
+post-quantum account security &lt;strong&gt;available for adoption across parachains by
+the end of Q1 2027&lt;/strong&gt;. Users will first be able to switch to ML-DSA keys; a
+mechanism will then let an existing account be retained while it can only be
+accessed with the new key. Validator keys can rotate and are upgraded in the
+background, without waiting for JAM. JAM (due mid-2027) is designed around an
+ML-DSA validator key registered via Asset Hub. Support for FN-DSA follows once
+it is standardised.&lt;/p&gt;
+&lt;p&gt;A forum update on 4 December 2026 summarised the in-progress design more
+concretely: RFC 165 is a draft for &lt;strong&gt;hash-based and hybrid accounts&lt;/strong&gt;, in which
+an existing sr25519 account attaches a Falcon key and requires both signatures.
+Hash-based SLH-DSA (SPHINCS+) is offered where the fewest assumptions matter.
+RFC 144 drafts a post-quantum ELVES, and VRF keys can move to Decaf448 as an
+interim. Consensus keys are upgraded in the background, without user action.&lt;/p&gt;
+&lt;p&gt;For CHOR, the important part is what parachains inherit: account-signature
+support arrives through a Polkadot SDK runtime upgrade. Consensus security is
+upgraded centrally on the relay chain.&lt;/p&gt;
+&lt;h2 id=&quot;how-chor-is-adapting&quot;&gt;How CHOR is adapting
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#how-chor-is-adapting&quot; aria-label=&quot;Anchor link for: how-chor-is-adapting&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;It inherits Polkadot&#39;s roadmap.&lt;/strong&gt; Account-level post-quantum support
+reaches CHOR through the Polkadot SDK release train and a forkless runtime
+upgrade when it is available. Polkadot&#39;s target for parachains is end Q1
+2027; CHOR does not set that date and will not promise it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The regenesis is a clean start.&lt;/strong&gt; The chain is new, and the snapshot keeps
+the same account IDs, so there is no legacy elliptic-curve state to unwind
+and nothing to move.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The migration is in place, not a transfer.&lt;/strong&gt; When the SDK support lands,
+an existing sr25519 account will be able to keep its address and attach a
+post-quantum key — hybrid, with both signatures required. That avoids the
+usual migration cost: no balance transfer, no unstaking and no unlocking.
+Standalone post-quantum accounts (for example SLH-DSA) can be offered later
+for anyone who wants to transfer to one.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Bridges and XCM are the harder edges.&lt;/strong&gt; Hyperbridge, Hydration and the
+light clients on either side must verify post-quantum signatures too. CHOR
+cannot be post-quantum on its own while a bridge is not.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Forkless upgrades are the mechanism.&lt;/strong&gt; CHOR changes cryptography the same
+way it changes anything else: a runtime upgrade, no hard fork.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3 id=&quot;what-users-need-to-do&quot;&gt;What users need to do
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#what-users-need-to-do&quot; aria-label=&quot;Anchor link for: what-users-need-to-do&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h3&gt;
+&lt;p&gt;Nothing, for the regenesis. Keep your existing key or seed phrase: the same
+sr25519 key controls the same account ID under the same SS58 prefix, and there
+is no claim step. When post-quantum accounts become available, upgrading in
+place will be optional and will be announced through the usual channels.&lt;/p&gt;
+&lt;h2 id=&quot;open-risks-and-unknowns&quot;&gt;Open risks and unknowns
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#open-risks-and-unknowns&quot; aria-label=&quot;Anchor link for: open-risks-and-unknowns&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;FN-DSA (Falcon) is not yet standardised — key derivation details are still
+being finalised — and RFC 165 is a draft.&lt;/li&gt;
+&lt;li&gt;The exact nature of the late-2026 AI disclosures is not public. Some claims
+about 256-bit elliptic curves are speculation.&lt;/li&gt;
+&lt;li&gt;Dates that depend on Polkadot governance, wallet teams, Hydration or
+Hyperbridge are indications, not commitments.&lt;/li&gt;
+&lt;li&gt;A bridge is only as strong as both of its ends, and chaos in one ecosystem
+can set the pace for CHOR.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;sources&quot;&gt;Sources
+&lt;a class=&quot;zola-anchor&quot; href=&quot;#sources&quot; aria-label=&quot;Anchor link for: sources&quot;&gt;
+  &lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Web3 Foundation, &lt;em&gt;Post Quantum Cryptography Roadmap for Polkadot and JAM&lt;/em&gt;,
+Polkadot Forum, 5 June 2025.
+https://forum.polkadot.network/t/post-quantum-cryptography-roadmap-for-polkadot-and-jam/13232&lt;/li&gt;
+&lt;li&gt;Parity Technologies, &lt;em&gt;Preparing Polkadot for the Post-Quantum Era&lt;/em&gt;,
+9 December 2026.
+https://www.parity.io/blog/preparing-polkadot-for-the-post-quantum-era&lt;/li&gt;
+&lt;li&gt;Jeff Burdges, &lt;em&gt;Our post-quantum and AI resilience transition after the
+advances in Nov 2026&lt;/em&gt;, Polkadot Forum, 4 December 2026.
+https://forum.polkadot.network/t/our-post-quantum-and-ai-resilience-transition-after-the-advances-in-nov-2026/19829&lt;/li&gt;
+&lt;li&gt;Polkadot Fellowship RFCs: &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://github.com/polkadot-fellows/RFCs/pull/165&quot;&gt;165 — hash-based and hybrid post-quantum
+accounts&lt;/a&gt; (draft);
+&lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://github.com/polkadot-fellows/RFCs/pull/144&quot;&gt;144 — pre-ELVES soft consensus&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;NSA, &lt;em&gt;NSA Advises Immediate Transition to Post-Quantum Cryptography to
+Protect National Security Systems&lt;/em&gt;, 2 December 2026; ONCD/NSA/CISA joint
+statement.&lt;/li&gt;
+&lt;li&gt;NIST, &lt;em&gt;NIST Statement on Implications of Recent Research on Cryptographic
+Security&lt;/em&gt;, 3 December 2026.
+https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security&lt;/li&gt;
+&lt;li&gt;Filippo Valsorda, &lt;em&gt;What to Make of the NSA Advisory&lt;/em&gt;, 2 December 2026.
+https://words.filippo.io/nsa-advisory/&lt;/li&gt;
+&lt;li&gt;Bruce Schneier, &lt;em&gt;NSA Urging Rapid Transition to Post-Quantum Cryptography&lt;/em&gt;,
+3 December 2026.
+https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html&lt;/li&gt;
+&lt;li&gt;Neil Madden, &lt;em&gt;Is elliptic curve crypto broken?&lt;/em&gt;, 4 December 2026.
+https://neilmadden.blog/2026/12/04/is-elliptic-curve-crypto-broken/&lt;/li&gt;
+&lt;li&gt;NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA).&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+        
+    </entry>
     <entry xml:lang="en">
         <title>Choreographr v0.1.0 Released</title>
         <published>2026-08-13T00:00:00+00:00</published>

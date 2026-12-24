@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -408,6 +408,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -462,6 +469,14 @@
       <a href="https://choreographr.com/agent/docs/faq/"
          class="text-night-200 hover:text-night-50">
         FAQ
+      </a>
+    </li>
+    
+    
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
       </a>
     </li>
     
@@ -589,22 +604,29 @@ browser, so JavaScript-heavy and bot-protected sites work:</p>
 <span class="giallo-l"><span style="color: #9399B2;">    &quot;</span><span style="color: #89B4FA;">output_path</span><span style="color: #9399B2;">&quot;:</span><span style="color: #A6E3A1;"> &quot;shots/page.png&quot;</span><span style="color: #9399B2;">, &quot;</span><span style="color: #89B4FA;">full_page</span><span style="color: #9399B2;">&quot;:</span><span style="color: #FAB387;"> true</span><span style="color: #9399B2;"> } }</span></span></code></pre>
 <p>The <code>action</code> is <code>content</code> (default), <code>text</code>, <code>screenshot</code>, or <code>pdf</code> (which
 requires <code>output_path</code>). Optional arguments include <code>selector</code>, <code>wait_ms</code>,
-<code>timeout_ms</code>, <code>width</code>/<code>height</code>, and <code>full_page</code>. Screenshots are returned
-inline (and optionally saved to <code>output_path</code>).</p>
+<code>timeout_ms</code>, <code>width</code>/<code>height</code>, <code>full_page</code>, and <code>webgl</code>. Screenshots are
+returned inline as PNG (and optionally saved to <code>output_path</code>); a PDF is
+written to <code>output_path</code>.</p>
 <ul>
 <li>A chromium/Chrome binary must already be installed on the host — the tool
 does <strong>not</strong> auto-download a browser. It prefers <code>chromium</code>, falling back to
 the various Chrome bundles (see the binary resolution in the source), and
 honors <code>CHROMIUM_BIN</code> / <code>CHROME_BIN</code> to point at a specific path.</li>
-<li>It accepts <code>http</code>, <code>https</code>, and <code>file</code> schemes. <code>file://</code> URLs let the
-browser read arbitrary local files from the daemon's host — that reach is
-intentional (the browser runs with the daemon's own privileges; OS-level
-sandboxing is still planned, see
+<li>It accepts <code>http</code>, <code>https</code>, and <code>file</code> schemes. <code>file://</code> renders a local
+file directly in the browser, letting the browser read arbitrary local files
+from the daemon's host — that reach is intentional (the browser runs with the
+daemon's own privileges; OS-level sandboxing is still planned, see
 <a href="https://choreographr.com/agent/docs/security/#os-level-sandboxing-planned">Security</a>).</li>
+<li>Pass <code>webgl: true</code> to enable WebGL-capable rendering — new-headless Chromium
+with ANGLE/SwiftShader software GL — so canvas and 3D pages render instead
+of coming back blank. The result then reports the WebGL version obtained, or
+that no context could be created.</li>
 <li>Each call spins up and tears down a fresh one-shot browser instance — there
 is no persistent session between calls. Navigation timeout is clamped to
 avoid a hostile argument pinning a worker thread.</li>
 </ul>
+<p>For cloud-hosted headless rendering, Cloudflare Browser Run and Kitesurf are
+the reference alternatives.</p>
 <h2 id="images">Images
 <a class="zola-anchor" href="#images" aria-label="Anchor link for: images">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

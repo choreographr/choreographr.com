@@ -60,7 +60,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://choreographr.com/apple-touch-icon.png">
   <link rel="manifest" href="https://choreographr.com/manifest.json">
 
-  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=a27324cf497071725ae4">
+  <link rel="stylesheet" href="https://choreographr.com/css/main.css?h=4cae4133986fde167da3">
 
   <!-- Firefox/Zen can paint a frame before this stylesheet has been
        applied if a layout flush happens while it loads (Bugzilla
@@ -399,6 +399,13 @@
       </a>
     </li>
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/tools/content/"
+         class="pl-5 text-night-300 hover:text-night-50">
+        Coordination Platform tools
+      </a>
+    </li>
+    
     
     
     <li>
@@ -457,6 +464,14 @@
     </li>
     
     
+    <li>
+      <a href="https://choreographr.com/agent/docs/roadmap/"
+         class="text-night-200 hover:text-night-50">
+        Roadmap
+      </a>
+    </li>
+    
+    
   </ul>
 </nav>
 
@@ -497,12 +512,21 @@ and working directory. Sessions:</p>
 client,</li>
 <li>are only "woken up" when a client connects to them.</li>
 </ul>
-<p>A <strong>subsession</strong> is a child session spawned by the <code>spawn_subsession</code> tool. It
-inherits the parent's working directory, runs its own full agent loop
-independently, and returns its output as the parent's tool result. It starts
-with <strong>no conversation history</strong> — it sees only the prompt it is given, never
-the parent's turns, tool results, or reasoning — so a brief has to stand on its
-own. Subsessions persist permanently, and they can spawn their own subsessions.</p>
+<p>A <strong>subsession</strong> is a child session that the LLM or the VM starts with the
+<code>spawn_subsession</code> tool — Choreographr's version of "subagents", for breaking
+work into manageable chunks that can be worked on in parallel. A subsession:</p>
+<ul>
+<li>inherits the parent's working directory and tool groups, but <strong>not its
+conversation</strong>,</li>
+<li>runs its own full agent loop independently from the prompt it is given and
+reports back as the parent's tool result once it is finished,</li>
+<li>is a <strong>real session</strong> — it persists permanently, can be interacted with like
+any other session, and can be paused and given additional prompting,</li>
+<li>can spawn its own subsessions as necessary.</li>
+</ul>
+<p>A subsession starts with <strong>no conversation history</strong> — it sees only the prompt
+it is given, never the parent's turns, tool results, or reasoning — so a brief
+has to stand on its own.</p>
 <h2 id="tools">Tools
 <a class="zola-anchor" href="#tools" aria-label="Anchor link for: tools">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -515,15 +539,6 @@ Schema, <code>execute</code>) and are registered in a <code>ToolRegistry</code> 
 Every tool also provides a human-readable invocation description.</p>
 <p>See the <a href="https://choreographr.com/agent/docs/tools/">tools reference</a> for the complete, up-to-date list
 of every built-in tool and how to call it.</p>
-<p>Available tool groups include <strong>core</strong> (filesystem, HTTP, images, PDF
-classification, search, random, time, vision input, web-page rendering,
-session reading), <strong>git</strong>, <strong>shell</strong>, <strong>vm</strong>, <strong>x</strong>, <strong>debug</strong> (read-only
-diagnostics), <strong>db</strong>, <strong>image</strong> (image generation), <strong>mcp/<slug></strong> (the tools
-exposed by a configured MCP server, loaded with <code>load_tools</code>), and
-<strong>blockchain</strong>
-(EVM and Substrate/Polkadot queries, when the daemon is built with the
-<code>blockchain</code> feature). Only <code>core</code>, <code>git</code>, and <code>shell</code> are active by
-default; the rest are opt-in via <code>load_tools</code>.</p>
 <h3 id="tool-groups">Tool groups
 <a class="zola-anchor" href="#tool-groups" aria-label="Anchor link for: tool-groups">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -533,24 +548,50 @@ default; the rest are opt-in via <code>load_tools</code>.</p>
 activate additional groups with <code>load_tools</code> and deactivate them with
 <code>unload_tools</code>. Groups are a <strong>discovery mechanism, not access control</strong> — the
 RISC-V VM always has access to all tools.</p>
+<p>The built-in groups are:</p>
+<ul>
+<li><strong>core</strong> — filesystem, HTTP, images, PDF classification and Markdown
+extraction, search, random, time, vision input, web-page rendering, session
+reading;</li>
+<li><strong>git</strong> — local Git operations;</li>
+<li><strong>shell</strong> — shell command execution;</li>
+<li><strong>vm</strong> — RISC-V sandboxed code execution;</li>
+<li><strong>x</strong> — the X/Twitter API;</li>
+<li><strong>debug</strong> — read-only diagnostics and request dry-runs (<code>session_inspect</code>);</li>
+<li><strong>db</strong> — the session-scoped key-value database;</li>
+<li><strong>image</strong> — image generation and editing;</li>
+<li><strong>mcp/<slug></strong> — the tools exposed by one configured MCP server (one group
+per server);</li>
+<li><strong>content</strong> — the Choreographr Coordination Platform registry;</li>
+<li><strong>blockchain</strong> — EVM and Substrate/Polkadot queries.</li>
+</ul>
+<p>Only <strong>core</strong>, <strong>git</strong>, and <strong>shell</strong> are active by default; the rest are
+opt-in via <code>load_tools</code>. Two groups exist only in a matching build: <code>content</code>
+requires the <code>content</code> cargo feature (<code>--features content</code>, off by default) and
+then joins the default active set, and <code>blockchain</code> requires the <code>blockchain</code>
+feature. MCP support is compiled into a default build and can be opted out with
+<code>default-features = false</code>.</p>
 <h2 id="skills">Skills
 <a class="zola-anchor" href="#skills" aria-label="Anchor link for: skills">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
 <p>Skills follow the Agent Skills standard — a <code>SKILL.md</code> file with YAML
-frontmatter (<code>name</code>, <code>description</code>) placed under <code>.agents/skills/&lt;name&gt;/</code> or
-<code>~/.agents/skills/&lt;name&gt;/</code>. At session creation, skill names and descriptions
-are listed in the system prompt. When the model calls <code>load_skill</code>, the full
-instruction body is injected into the conversation (progressive disclosure).</p>
+frontmatter (<code>name</code>, <code>description</code>) placed under <code>.agents/skills/&lt;name&gt;/</code>.
+Skills are discovered from two walks: the global <code>~/.agents/skills/</code> and, when
+the session has a working directory, the project-local <code>.agents/skills/</code> walk.
+A project-local skill shadows a same-named global one. At session creation,
+skill names and descriptions are listed in the system prompt. When the model
+calls <code>load_skill</code>, the full instruction body is injected into the conversation
+(progressive disclosure).</p>
 <h2 id="risc-v-virtual-machine">RISC-V virtual machine
 <a class="zola-anchor" href="#risc-v-virtual-machine" aria-label="Anchor link for: risc-v-virtual-machine">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
 <p>The LLM can invoke the RISC-V VM (powered by <a rel="noopener external" target="_blank" href="https://github.com/nervosnetwork/ckb-vm">CKB VM</a>)
-by providing a Rust snippet or pre-compiled bytecode. This has two main
-purposes:</p>
+by providing a Rust snippet or pre-compiled bytecode; other languages will be
+supported in future. This has two main purposes:</p>
 <ul>
 <li><strong>a tool-call scripting language</strong> — the LLM can quickly write a little script
 to call tools with custom logic;</li>
@@ -567,33 +608,210 @@ syscalls, or files outside the VM without going through registered tools.</p>
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<p>LLMs can create persistent key/value databases. The LLM / VM can store data and
-retrieve it later — data survives restarts.</p>
-<h2 id="vision-input">Vision input
-<a class="zola-anchor" href="#vision-input" aria-label="Anchor link for: vision-input">
+<p>LLMs can create persistent key/value databases, reached through the <strong>db</strong> tool
+group. Either the LLM or the VM can store data and retrieve it later — data
+survives daemon restarts.</p>
+<h2 id="vision-input-images">Vision input &amp; images
+<a class="zola-anchor" href="#vision-input-images" aria-label="Anchor link for: vision-input-images">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<p>The <code>read_image</code> tool (in <code>core</code>) reads an image file from the workspace and
-feeds it to a <strong>vision-capable model</strong> as image input on the next request.
-It normalizes the image (resize / MIME / re-encode, with EXIF orientation
-baked in), reports a text handle, and carries the normalized bytes durably in
-the <code>session_attachments</code> table. This is the input counterpart to
-<code>display_image</code>, which renders an image <em>out</em> to you.</p>
-<p>The <code>generate_image</code> tool (in the <code>image</code> group) is the output-side
-counterpart: it produces a new image from a text prompt through the session's
-image-capable provider and hands it to the same display/persistence pipeline,
-so the model can then <code>read_image</code> its own generation and refine it.</p>
+<p>Choreographr decodes and normalizes images for both the model (<code>read_image</code>)
+and the client UI (<code>display_image</code>). The decoders cover every raster format the
+<code>image</code> crate decodes (PNG, JPEG, WebP, GIF, BMP, TIFF, TGA, DDS, ICO, PNM, HDR,
+OpenEXR, Farbfeld, QOI) plus SVG (<code>resvg</code>) and HEIC/HEIF (<code>heifer</code>, pure Rust).
+AVIF is gated behind the <code>avif</code> feature (<code>image/avif-native</code>/dav1d, a C library
+that must be built; off by default), so a default or release build needs no
+<code>libdav1d</code>.</p>
+<p>Both decode paths live in the shared <code>choreo-image</code> leaf crate, so the model
+and the UI use the same guarded decoders:</p>
+<ul>
+<li><strong>Orientation is baked in.</strong> EXIF orientation is applied for raster sources,
+and for HEIC by the <code>heifer</code> decoder from the container's own
+rotate/mirror/crop transforms, so phone and camera photos are not rotated.</li>
+<li><strong>Colour is managed to sRGB.</strong> Every source reaches the model and the terminal
+as sRGB, so a Display-P3 or AdobeRGB photo is not read as if its numbers were
+sRGB (which reads noticeably desaturated). A raster's embedded ICC profile is
+converted with the pure-Rust <code>moxcms</code> engine — only an RGB profile on an RGB
+buffer, at the buffer's own depth (a 16-bit source stays 16-bit), with an
+sRGB-tagged image recognised and skipped rather than converted to itself. A
+HEIC is converted inside <code>heifer</code>'s decode, from the container's embedded ICC
+profile or, when it carries none, its <code>nclx</code> colour description. Colour is
+fail-soft on both paths: a profile that will not parse is assumed sRGB so the
+decode still succeeds.</li>
+<li><strong>Decode is guarded.</strong> A HEIC is bounded by the <code>heifer</code> decoder's own pixel
+limit, enforced against the buffer it is about to allocate, so a container
+whose declared geometry disagrees with its coded picture cannot defeat it; a
+declared-geometry pre-check rejects a hostile file before any decoding work
+starts. A caller that needs only an image's size (the <code>display_image</code> probe)
+reads the header through the same guard instead of decoding the pixels,
+reporting the extent the decode would produce (a quarter-turned Exif, or a
+container's own rotate/crop, included).</li>
+</ul>
+<p>The <code>read_image</code> tool (in <code>core</code>) reads a file from disk, normalizes it (resize
+to ≤2000px, re-encode to PNG/JPEG under a decompression-bomb guard), reports a
+text handle, and feeds it to a <strong>vision-capable model</strong> as image input on the
+next request. An optional <code>region</code> argument (fractions of the image) reads just
+a sub-rectangle — cropped from the decoded pixels, or rendered region-only for
+SVG — so a small crop reaches the model at native resolution instead of the
+≤2000px downscale, without writing a cropped copy to disk.</p>
+<p>The normalized bytes are stored durably in the <code>session_attachments</code> table —
+kept out of the compressed turn blob, so the source file can disappear without
+breaking later turns — and the request builder attaches those stored bytes
+directly on every request, with no re-read or re-normalization. Each provider's
+wire format is supported (OpenAI chat <code>image_url</code>, Responses <code>input_image</code>,
+Anthropic <code>image</code>, Google <code>inline_data</code>), and a <strong>vision gate</strong>
+(<code>supports_vision</code> from the models.dev catalog, overridable via the overlay)
+ensures images are never sent to a text-only model — they degrade to a text
+placeholder instead. Vision support is per-model: pick a vision-capable model
+(e.g. <code>deepseek-v4-flash-vision-exp</code>) and call <code>read_image</code> with a path.</p>
+<p>Image bytes never ride the session snapshots: a snapshot carries only the
+reference metadata (path, mime, dimensions) and the client fetches the bytes
+<strong>on demand</strong> when it renders the image. <code>display_image</code>, <code>generate_image</code>, and
+<code>retrieve_webpage</code> screenshots land in <code>Turn::displayed_images</code> and persist in
+the same <code>session_attachments</code> table; vision-input and displayed images are both
+delivered to clients on demand through one <code>GetImage</code> request the daemon
+answers from the DB (the TUI fetches when it scrolls the image into view). That
+lets the TUI show you the exact normalized image the model saw — even after the
+model-side decay gate stops re-attaching it to later requests.</p>
+<p><code>display_image</code> is the input tool's output-side counterpart: it renders an
+image <em>out</em> to you.</p>
+<h2 id="image-generation-and-editing">Image generation and editing
+<a class="zola-anchor" href="#image-generation-and-editing" aria-label="Anchor link for: image-generation-and-editing">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>The <strong>image</strong> tool group (activated with <code>load_tools image</code>) holds two tools:
+<code>generate_image</code> produces an image from a text prompt, and <code>edit_image</code>
+modifies one or more existing images according to a text prompt
+(image-to-image). Each <code>edit_image</code> input is either a local file path or a
+<strong>session reference</strong> to an image already in the conversation — <code>@last</code> (the
+most recent image, e.g. one the user just shared or a previous
+<code>generate_image</code>/<code>edit_image</code> produced), or <code>@display:&lt;turn&gt;:&lt;index&gt;</code> /
+<code>@result:&lt;turn&gt;:&lt;call_id&gt;</code> for an explicit one.</p>
+<p>Both tools go through the session's image-capable provider account — the OpenAI
+Images API, xAI's <code>grok-imagine</code> Images API (OpenAI-protocol generation, but a
+JSON body on <code>/images/edits</code> for editing), Google's Gemini image models (which
+generate and edit through the <code>generateContent</code> API, with the input images sent
+as <code>inlineData</code> parts of the request), and fal.ai in v1. The Zhipu/z.ai Images
+backend is generation-only, and Anthropic has no image backend.</p>
+<p>When no explicit model is passed, the daemon picks among the provider's
+catalog-verified <em>generation</em> models for <code>generate_image</code> and its
+catalog-verified <em>edit-capable</em> models for <code>edit_image</code>, by priority (gpt-image</p>
+<blockquote>
+<p>imagen &gt; gemini-image &gt; flux &gt; dalle-e). Edit capability is overlay-only
+policy (models.dev carries no edit modality), and <code>edit_image</code> fails closed
+when the resolved provider pins no edit-capable model.</p>
+</blockquote>
+<p>On providers and models that support inpainting, <code>edit_image</code> also accepts an
+optional <code>mask</code>: a PNG path whose <strong>transparent</strong> region is the area
+regenerated, while the opaque region is preserved.</p>
+<p>The returned bytes are displayed, persisted, and fed back to the model exactly
+like <code>display_image</code> images — so the model sees what it produced and can refine
+it on the next turn.</p>
+<h2 id="reasoning-round-trip">Reasoning round-trip
+<a class="zola-anchor" href="#reasoning-round-trip" aria-label="Anchor link for: reasoning-round-trip">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+</a>
+</h2>
+<p>Reasoning text is both <em>displayed</em> in the TUI (a collapsible per-turn
+"Reasoning" section) and, for several providers, <em>sent back</em> to the model on
+the next request — the tool-call loop otherwise fails with a 400. The daemon
+captures the provider's reasoning payload verbatim at the parse boundary (an
+opaque, provider-owned artifact), stores it on the turn, and re-emits it per
+provider rules on the next request:</p>
+<ul>
+<li><strong>Anthropic</strong> — thinking blocks (with encrypted <code>signature</code>) and
+<code>redacted_thinking</code> blocks are echoed back, complete and unmodified,
+alongside <code>tool_use</code> blocks (a missing or altered block is a 400).</li>
+<li><strong>DeepSeek / Kimi (OpenAI-compatible chat)</strong> — <code>reasoning_content</code> is passed
+back on every assistant message when the model's catalog fact says the route
+<em>requires its presence</em>, which some gateways demand even for a call that
+produced no reasoning (the field then goes out empty). Presence is its own
+catalog fact, separate from which field a route wants: a route can declare a
+destination field without forcing it to appear on a message that has nothing
+to echo, and can require the key's presence without naming a destination (the
+chat default <code>reasoning_content</code> then goes out, empty). The declared field
+always wins over the field a response happened to stream the text in, because
+gateways exist that answer under <code>reasoning</code> while rejecting any history
+without <code>reasoning_content</code>. On any echo-capable chat provider, a turn
+recorded as reasoning-only (empty content, no tool calls) still echoes its
+same-model reasoning text, so the history never ships a wholly empty assistant
+message (the "must not be empty" 400 that broke a mid-session model switch,
+e.g. deepseek → kimi); models pinned to "never replay" (e.g. Cerebras
+gpt-oss) and the Responses API are left to the flag-only diagnostic instead.
+A turn that produced no visible output at all — blank text, no tool calls, and
+no reasoning to replay — is dropped from the request instead of being sent
+empty; it stays in the transcript, but the model no longer receives a message
+every provider rejects.</li>
+<li><strong>OpenRouter / Kimi (structured <code>reasoning_details</code>)</strong> — routes that declare
+the structured array (OpenRouter's resellers, Ollama Cloud, a few gateways)
+round-trip it as JSON rather than text. Consecutive text/summary entries of
+one stream slot (equal <code>index</code>, or an <code>index</code> absent on both) are merged at
+capture and encrypted entries stay discrete, while an unrecognised entry type
+is preserved verbatim and replayed unchanged — the upstream requires the
+returned sequence to match what the model produced, so nothing may be
+dropped; unrecognised entries contribute nothing to the display text. A delta
+that arrives double-encoded as a JSON string (some proxies do this) is decoded
+once and folds exactly like a real array; a value that is still not an array
+or object is ignored and logged by kind alone. The display text is derived
+from the text/summary entries when no scalar field streamed, and an
+encrypted-only turn still counts as output. The live display comes from one
+channel only — whichever channel produced a fragment first owns it for the
+rest of the turn, so a route that populates both does not show the same
+reasoning twice. The rule is symmetric (scalar-then-structured is as legal as
+structured-then-scalar), a chunk carrying both lets the structured entries
+claim first, and the losing channel is still captured for the artifact and as
+the display fallback. On replay the OpenRouter <code>reasoning.*</code> entries are sent
+back verbatim (index, format, signature intact) while bare Kimi-shaped entries
+are rebuilt without the stream-only <code>index</code>, and the array is the only
+reasoning field that message carries (no scalar mirror is invented beside
+it). A details route replays the array whenever there is one to replay and
+omits the key entirely when there is not (no unverified empty array is
+invented; the array is a destination, not a presence requirement), while a
+scalar payload that was observed on a structured route is replayed as one
+<code>reasoning.text</code> entry instead of being discarded. The payload is capped per
+turn, small because it is replayed on every later request of the tool loop
+(dropped and logged rather than failing the request), and the total replayed
+across a request is bounded separately in behaviour by that same number: the
+history is walked newest-first, the most recent turn's artifact always
+replays, and each older one replays only while the accepted bytes stay within
+the request budget. A turn over budget still goes out under the route's echo
+rules with the key present and its payload dropped, so a long tool loop never
+builds a body the provider rejects.</li>
+<li><strong>Gemini</strong> — the encrypted thought-step <code>thoughtSignature</code> values are sent
+back (the summary text stays display-only).</li>
+<li><strong>OpenAI / xAI Responses</strong> — reasoning continuity is chained across user turns
+via <code>previous_response_id</code> (the server retains the reasoning items in the
+chain; a fresh chained turn sends only the new user message, and opaque
+reasoning items are re-emitted into <code>input</code> on non-chained conversions). The
+<strong>ChatGPT/Codex</strong> provider is the stateless exception: its backend keeps no
+transcript and honours no chain, so the request asks for
+<code>include: ["reasoning.encrypted_content"]</code> and every captured reasoning item
+(encrypted payload included) is replayed into <code>input</code> on the next turn
+instead.</li>
+</ul>
+<p>Display-only reasoning (providers/fields that expose no reusable payload) is
+never replayed. Artifacts are model-bound: after a mid-session model switch
+(<code>/model</code>), old turns' reasoning is <strong>not</strong> replayed — a turn produced under the
+previous model never has its payload sent to the new one.</p>
 <h2 id="multiple-live-sessions">Multiple live sessions
 <a class="zola-anchor" href="#multiple-live-sessions" aria-label="Anchor link for: multiple-live-sessions">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 </a>
 </h2>
-<p>Each server can run multiple sessions simultaneously (limited only by system
-resources). Rather than a multi-session terminal multiplexor, you manage all
-your sessions directly from a client program. Sessions have undo/redo
-functionality: if an LLM is mis-prompted, it's often better to remove the
-prompt than to prompt more to try to "fix it".</p>
+<p>Each server can run multiple sessions simultaneously, limited only by system
+resources. Rather than a multi-session terminal multiplexor, you manage all
+your sessions directly from a client program.</p>
+<p>Sessions can read each other's conversations: the <code>read_session</code> tool returns
+another session's user messages, assistant responses, and reasoning text (given
+its ID from <code>list_sessions</code>), so a result researched in one session can be
+reused in another. It reads the most recent turns by default and reports the
+assistant's displayed reasoning, but never the raw tool input/output or the
+opaque reasoning artifacts (encrypted provider blobs / thinking blocks) — those
+stay inside the daemon.</p>
+<p>Sessions have undo/redo functionality: if an LLM is mis-prompted, it's often
+better to remove the prompt than to prompt more to try to "fix it".</p>
 <h2 id="context-files">Context files
 <a class="zola-anchor" href="#context-files" aria-label="Anchor link for: context-files">
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>

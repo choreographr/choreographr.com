@@ -7,9 +7,19 @@ weight = 6
 The `blockchain` group adds read-only query tools for EVM
 (Ethereum-compatible) and Substrate/Polkadot chains, built on `alloy` and
 `subxt`. It is not active by default — activate it with
-`load_tools blockchain`. The group is compiled in only when the daemon is
-built with the `blockchain` cargo feature (enabled in the release binaries);
-see [Installation](@/agent/docs/installation.md#blockchain-tools).
+`load_tools blockchain`.
+
+The tools live in the `choreo-blockchain` crate, which also holds the `tokio`
+sidecar runtime the `alloy`/`subxt` clients run on. The group is compiled in
+only when the daemon is built with the `blockchain` cargo feature — **off by
+default**, so a plain build omits `alloy`, `subxt`, and `tokio` entirely (the
+release binaries enable it). To enable it while running from source:
+
+```bash
+cargo run --release -p choreographr --features blockchain
+```
+
+See [Installation](@/agent/docs/installation.md#blockchain-tools).
 
 ## EVM tools
 
